@@ -1,0 +1,8 @@
+{$DOMAIN} {
+	# The API owns its own path prefix; everything else is the SvelteKit PWA
+	# (served statically by the `web` container — see apps/web/Dockerfile).
+	route /v1/* {
+		reverse_proxy api:3000
+	}
+	reverse_proxy web:80
+}

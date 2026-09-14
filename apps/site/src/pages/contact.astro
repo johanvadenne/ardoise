@@ -1,0 +1,52 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { SUPPORT_EMAIL } from '../config';
+---
+
+<Layout
+	title="Contact"
+	description="Une question, un bug, une suggestion ? Écrivez directement — une vraie personne répond."
+>
+	<main>
+		<h1>Contact</h1>
+		<p>
+			Une question, un bug, une suggestion ? Écrivez directement à
+			<a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>. Une vraie personne répond, pas un
+			robot.
+		</p>
+		<p class="note">
+			<span class="placeholder">[À REMPLIR]</span> — adresse de support à activer avant la mise en
+			ligne.
+		</p>
+	</main>
+
+	<style>
+		main {
+			max-width: 34rem;
+			margin: 0 auto;
+			padding: 1rem 1.5rem 4rem;
+			line-height: 1.6;
+		}
+
+		main p {
+			color: #444;
+		}
+
+		a {
+			color: #111;
+		}
+
+		.note {
+			font-size: 0.85rem;
+		}
+
+		.placeholder {
+			background: #fdf0f0;
+			border: 1px dashed #d99;
+			border-radius: 0.3rem;
+			padding: 0.05rem 0.4rem;
+			font-style: italic;
+			color: #a33;
+		}
+	</style>
+</Layout>

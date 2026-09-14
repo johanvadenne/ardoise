@@ -1,0 +1,126 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { APP_URL } from '../config';
+---
+
+<Layout
+	title="Chaque mois, on repart à zéro"
+	description="Une application de comptes partagés pour la colocation. Rien d'autre. Pas de carte, pas de publicité, pas de banque."
+>
+	<main>
+		<section class="hero">
+			<h1>Chaque mois, on repart à zéro.</h1>
+			<p class="tagline">
+				Une application de comptes partagés. Rien d'autre. Pas de carte, pas de publicité, pas de
+				banque.
+			</p>
+			<a class="cta" href={`${APP_URL}/groups/new`}>Créer un groupe</a>
+		</section>
+
+		<section class="features">
+			<article>
+				<h2>Fait pour la colocation</h2>
+				<p>
+					Un seul membre suffit pour faire fonctionner le groupe. Les autres n'ont ni compte à
+					créer, ni application à installer — un simple lien suffit.
+				</p>
+			</article>
+			<article>
+				<h2>On repart vraiment à zéro</h2>
+				<p>
+					Clôturez le mois, archivez les soldes, repartez avec un solde reporté propre. Fini les
+					totaux qu'on ne peut jamais arrêter.
+				</p>
+			</article>
+			<article>
+				<h2>Vos données ne sont jamais prises en otage</h2>
+				<p>
+					Lecture, export intégral et suppression restent gratuits à vie, pour tout le monde.
+					<a href="/pourquoi-pas-de-publicite">Pourquoi pas de publicité →</a>
+				</p>
+			</article>
+		</section>
+
+		<section class="cta-bottom">
+			<a class="cta" href={`${APP_URL}/groups/new`}>Créer un groupe gratuitement</a>
+			<a class="secondary" href="/tarifs">Voir les tarifs</a>
+		</section>
+	</main>
+
+	<style>
+		main {
+			max-width: 40rem;
+			margin: 0 auto;
+			padding: 0 1.5rem 4rem;
+		}
+
+		.hero {
+			text-align: center;
+			padding: 2rem 0 3rem;
+		}
+
+		h1 {
+			font-size: 2rem;
+			margin-bottom: 0.75rem;
+		}
+
+		.tagline {
+			color: #444;
+			font-size: 1.1rem;
+			max-width: 32rem;
+			margin: 0 auto 1.5rem;
+		}
+
+		.cta {
+			display: inline-block;
+			padding: 0.75rem 1.5rem;
+			background: #111;
+			color: #fff;
+			border-radius: 0.5rem;
+			text-decoration: none;
+			font-size: 1.05rem;
+		}
+
+		.features {
+			display: grid;
+			gap: 1.5rem;
+			margin: 2rem 0;
+		}
+
+		.features article {
+			border: 1px solid #eee;
+			border-radius: 0.6rem;
+			padding: 1.25rem 1.5rem;
+		}
+
+		.features h2 {
+			font-size: 1.05rem;
+			margin: 0 0 0.4rem;
+		}
+
+		.features p {
+			color: #444;
+			margin: 0;
+			line-height: 1.5;
+		}
+
+		.features a {
+			color: #111;
+		}
+
+		.cta-bottom {
+			text-align: center;
+			margin-top: 2.5rem;
+			display: flex;
+			flex-direction: column;
+			gap: 0.75rem;
+			align-items: center;
+		}
+
+		.secondary {
+			color: #666;
+			text-decoration: none;
+			font-size: 0.9rem;
+		}
+	</style>
+</Layout>

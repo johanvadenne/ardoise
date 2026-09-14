@@ -1,0 +1,114 @@
+---
+import Layout from '../layouts/Layout.astro';
+
+const principles = [
+	{
+		title: 'Aucune friction artificielle',
+		body: "On ne limite jamais l'ajout de dépenses, l'ajout de membres ou la consultation pour pousser à payer. On facture ce qui coûte, jamais une douleur fabriquée.",
+	},
+	{
+		title: 'Les données ne sont jamais prises en otage',
+		body: 'Lecture, export et suppression complets restent gratuits, à vie, pour tout le monde.',
+	},
+	{
+		title: 'Aucune dégradation rétroactive',
+		body: "Ce qui est gratuit aujourd'hui le reste pour ceux qui l'utilisent déjà.",
+	},
+	{
+		title: 'Zéro publicité, zéro traceur tiers, zéro affiliation bancaire',
+		body: "Pas de bandeau publicitaire, pas de revente de données, pas de commission sur vos remboursements.",
+	},
+	{
+		title: 'Un seul membre doit pouvoir faire fonctionner le groupe',
+		body: "Les autres n'ont ni compte à créer, ni application à installer.",
+	},
+];
+---
+
+<Layout
+	title="Pourquoi pas de publicité"
+	description="Cinq règles non négociables qui expliquent pourquoi Zéro n'aura jamais de publicité, de traceur tiers ou d'affiliation bancaire."
+>
+	<main>
+		<h1>Pourquoi pas de publicité</h1>
+		<p class="intro">
+			Une application de comptes partagés touche à l'argent de gens qui se font confiance. Ça
+			impose des règles. Les voici — non négociables, opposables à n'importe quelle décision future.
+		</p>
+
+		<ol class="principles">
+			{
+				principles.map((p) => (
+					<li>
+						<h2>{p.title}</h2>
+						<p>{p.body}</p>
+					</li>
+				))
+			}
+		</ol>
+
+		<p class="closing">
+			Ces règles ne sont pas un argument marketing qu'on retirera plus tard. Elles définissent ce
+			que Zéro a le droit de devenir.
+		</p>
+	</main>
+
+	<style>
+		main {
+			max-width: 38rem;
+			margin: 0 auto;
+			padding: 1rem 1.5rem 4rem;
+		}
+
+		.intro,
+		.closing {
+			color: #444;
+			line-height: 1.6;
+		}
+
+		.principles {
+			list-style: none;
+			padding: 0;
+			margin: 2rem 0;
+			counter-reset: principle;
+		}
+
+		.principles li {
+			counter-increment: principle;
+			position: relative;
+			padding: 1rem 0 1rem 2.5rem;
+			border-bottom: 1px solid #eee;
+		}
+
+		.principles li::before {
+			content: counter(principle);
+			position: absolute;
+			left: 0;
+			top: 1rem;
+			width: 1.75rem;
+			height: 1.75rem;
+			border-radius: 50%;
+			background: #111;
+			color: #fff;
+			font-size: 0.85rem;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+		}
+
+		.principles h2 {
+			font-size: 1.05rem;
+			margin: 0 0 0.35rem;
+		}
+
+		.principles p {
+			color: #444;
+			margin: 0;
+			line-height: 1.5;
+		}
+
+		.closing {
+			font-style: italic;
+		}
+	</style>
+</Layout>

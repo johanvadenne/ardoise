@@ -1,0 +1,131 @@
+---
+import { PRICING_CENTS } from '@zero/core';
+import Layout from '../layouts/Layout.astro';
+import { APP_URL } from '../config';
+
+function euros(cents: number): string {
+	return `${(cents / 100).toFixed(2).replace('.', ',').replace(',00', '')} €`;
+}
+
+const plans = [
+	{ label: 'Mensuel', price: `${euros(PRICING_CENTS.monthly)} / mois`, blurb: 'Sans engagement.' },
+	{ label: 'Annuel', price: `${euros(PRICING_CENTS.yearly)} / an`, blurb: 'Le meilleur rapport si vous restez.' },
+	{ label: 'À vie', price: euros(PRICING_CENTS.lifetime), blurb: 'Un seul paiement, pour toujours.' },
+];
+---
+
+<Layout
+	title="Tarifs"
+	description="Zéro reste gratuit pour l'usage courant. L'abonnement débloque les dépenses récurrentes, les profils de répartition, la clôture de période et les exports détaillés."
+>
+	<main>
+		<h1>Tarifs</h1>
+		<p class="intro">
+			Zéro reste <strong>gratuit</strong> pour l'usage courant : ajout de dépenses, de membres, calcul
+			des soldes, et export intégral de vos données, sans limite. L'abonnement du groupe débloque les
+			dépenses récurrentes automatiques, les profils de répartition personnalisés, la clôture de
+			période et les exports détaillés (CSV, PDF).
+		</p>
+
+		<div class="plans">
+			{
+				plans.map((plan) => (
+					<article class="plan">
+						<h2>{plan.label}</h2>
+						<p class="price">{plan.price}</p>
+						<p class="blurb">{plan.blurb}</p>
+					</article>
+				))
+			}
+		</div>
+
+		<p class="shared">
+			L'abonnement est porté par le <strong>groupe</strong>, jamais par une seule personne — il peut
+			même être ajouté comme une dépense partagée dans l'application, ce qui le fait retomber à
+			quelques euros par personne et par an.
+		</p>
+
+		<div class="cancel-box">
+			<h2>Résiliation en un geste</h2>
+			<p>
+				Conformément à l'article L215-1-1 du code de la consommation, le bouton de résiliation est
+				accessible en permanence directement sur la page tarifs de l'application — jamais caché
+				dans un menu de réglages, jamais besoin d'appeler ou de fournir de justificatif.
+			</p>
+		</div>
+
+		<a class="cta" href={`${APP_URL}/groups/new`}>Créer un groupe gratuitement</a>
+	</main>
+
+	<style>
+		main {
+			max-width: 40rem;
+			margin: 0 auto;
+			padding: 1rem 1.5rem 4rem;
+		}
+
+		.intro,
+		.shared {
+			color: #444;
+			line-height: 1.6;
+		}
+
+		.plans {
+			display: grid;
+			gap: 1rem;
+			grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+			margin: 2rem 0;
+		}
+
+		.plan {
+			border: 1px solid #ddd;
+			border-radius: 0.6rem;
+			padding: 1.25rem;
+			text-align: center;
+		}
+
+		.plan h2 {
+			margin: 0 0 0.5rem;
+			font-size: 1.05rem;
+		}
+
+		.price {
+			font-size: 1.3rem;
+			font-weight: 700;
+			margin: 0 0 0.4rem;
+		}
+
+		.blurb {
+			color: #666;
+			font-size: 0.85rem;
+			margin: 0;
+		}
+
+		.cancel-box {
+			background: #f6f6f6;
+			border-radius: 0.6rem;
+			padding: 1.25rem 1.5rem;
+			margin: 2rem 0;
+		}
+
+		.cancel-box h2 {
+			font-size: 1.05rem;
+			margin: 0 0 0.5rem;
+		}
+
+		.cancel-box p {
+			color: #444;
+			margin: 0;
+			line-height: 1.5;
+		}
+
+		.cta {
+			display: inline-block;
+			padding: 0.75rem 1.5rem;
+			background: #111;
+			color: #fff;
+			border-radius: 0.5rem;
+			text-decoration: none;
+		}
+	</style>
+</Layout>

@@ -1,0 +1,31 @@
+{
+  "name": "@zero/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "dev:memory": "tsx watch src/dev-server.ts",
+    "build": "tsc -b",
+    "start": "node dist/server.js",
+    "recurring:generate": "tsx src/recurring-cron.ts",
+    "renewal:remind": "tsx src/renewal-reminder-cron.ts",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx src/db/migrate.ts"
+  },
+  "dependencies": {
+    "@sentry/node": "^10.74.0",
+    "@zero/core": "*",
+    "drizzle-orm": "^0.36.4",
+    "hono": "^4.6.13",
+    "pg": "^8.13.1",
+    "stripe": "^17.7.0",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@hono/node-server": "^1.13.7",
+    "@types/pg": "^8.11.10",
+    "drizzle-kit": "^0.28.1",
+    "tsx": "^4.19.2"
+  }
+}

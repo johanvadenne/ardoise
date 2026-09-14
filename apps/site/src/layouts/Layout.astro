@@ -1,0 +1,120 @@
+---
+import { APP_URL } from '../config';
+
+interface Props {
+	title: string;
+	description: string;
+}
+
+const { title, description } = Astro.props;
+const nav = [
+	{ href: '/', label: 'Accueil' },
+	{ href: '/tarifs', label: 'Tarifs' },
+	{ href: '/pourquoi-pas-de-publicite', label: 'Pourquoi pas de publicité' },
+	{ href: '/contact', label: 'Contact' },
+];
+---
+
+<!doctype html>
+<html lang="fr">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{title} — Zéro</title>
+		<meta name="description" content={description} />
+		<link rel="icon" href="/favicon.svg" />
+	</head>
+	<body>
+		<header>
+			<a class="brand" href="/">Zéro</a>
+			<nav>
+				{nav.map((item) => (
+					<a href={item.href}>{item.label}</a>
+				))}
+			</nav>
+		</header>
+
+		<slot />
+
+		<footer>
+			<p>
+				<a href={`${APP_URL}/legal/mentions-legales`}>Mentions légales</a>
+				<a href={`${APP_URL}/legal/cgu`}>CGU</a>
+				<a href={`${APP_URL}/legal/cgv`}>CGV</a>
+				<a href={`${APP_URL}/legal/confidentialite`}>Confidentialité</a>
+			</p>
+		</footer>
+
+		<style>
+			:global(html) {
+				font-family: system-ui, sans-serif;
+				color: #111;
+			}
+
+			:global(body) {
+				margin: 0;
+			}
+
+			header {
+				display: flex;
+				flex-wrap: wrap;
+				justify-content: space-between;
+				align-items: center;
+				gap: 1rem;
+				max-width: 48rem;
+				margin: 0 auto;
+				padding: 1.5rem;
+			}
+
+			.brand {
+				font-weight: 700;
+				font-size: 1.25rem;
+				color: #111;
+				text-decoration: none;
+			}
+
+			nav {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 1.25rem;
+			}
+
+			nav a {
+				color: #444;
+				text-decoration: none;
+				font-size: 0.95rem;
+			}
+
+			nav a:hover,
+			nav a:focus-visible {
+				color: #111;
+			}
+
+			footer {
+				max-width: 48rem;
+				margin: 3rem auto 0;
+				padding: 1.5rem;
+				border-top: 1px solid #eee;
+			}
+
+			footer p {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 1rem;
+				font-size: 0.8rem;
+				margin: 0;
+			}
+
+			footer a {
+				color: #666;
+				text-decoration: none;
+			}
+
+			:global(a:focus-visible),
+			:global(button:focus-visible) {
+				outline: 2px solid #111;
+				outline-offset: 2px;
+			}
+		</style>
+	</body>
+</html>
