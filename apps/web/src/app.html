@@ -9,6 +9,11 @@
 		     et une barre blanche au-dessus d'une interface sombre se voit. -->
 		<meta name="theme-color" media="(prefers-color-scheme: light)" content="#fafafa" />
 		<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1011" />
+		<!-- Titre de repli de la coquille : chaque page pose ensuite le sien via
+		     `<svelte:head>`. Sans lui, l'onglet affichait l'URL brute le temps que
+		     le script démarre — et c'est précisément ce qu'on voit au premier
+		     chargement, celui qui compte. -->
+		<title>Ardoise</title>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">
