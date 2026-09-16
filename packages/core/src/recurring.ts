@@ -1,6 +1,11 @@
+import { computeProratedShares, type ProratedShare } from './prorata.js';
 import { computeSplit } from './split.js';
 import type { Money } from './money.js';
-import type { ExpenseProjection, RecurringExpenseProjection } from './projections.js';
+import type {
+  ExpenseProjection,
+  MemberProjection,
+  RecurringExpenseProjection,
+} from './projections.js';
 import type { MemberId, SplitInput } from './split.js';
 
 export interface DueRecurringGeneration {
@@ -9,6 +14,24 @@ export interface DueRecurringGeneration {
   readonly payerId: MemberId;
   readonly amount: Money;
   readonly shares: ReadonlyMap<MemberId, Money>;
+  /**
+   * Le détail du prorata quand il s'est appliqué : jours comptés par membre,
+   * part sur un mois plein. Absent si personne n'a de date de présence, auquel
+   * cas la répartition est celle du modèle, inchangée.
+   */
+  readonly proration?: readonly ProratedShare[];
+}
+
+/**
+ * Le contexte nécessaire pour répartir au prorata des jours de présence
+ * (V1.1, lot B, règle 3). Omis, la génération se comporte exactement comme
+ * avant : c'est ce qui permet de brancher le prorata sans toucher aux
+ * appelants qui n'ont pas de notion de présence.
+ */
+export interface ProrationContext {
+  readonly members: readonly MemberProjection[];
+  /** Le mois concerné, `YYYY-MM`. */
+  readonly month: string;
 }
 
 /**
@@ -26,6 +49,7 @@ export interface DueRecurringGeneration {
 export function computeDueRecurringGenerations(
   recurringExpenses: Iterable<RecurringExpenseProjection>,
   dayOfMonth: number,
+  proration?: ProrationContext,
 ): DueRecurringGeneration[] {
   const due: DueRecurringGeneration[] = [];
 
@@ -34,12 +58,41 @@ export function computeDueRecurringGenerations(
     if (recurring.amount === null) continue;
     if (recurring.dayOfMonth !== dayOfMonth) continue;
 
+    const fullMonthShares = computeSplit(recurring.amount, recurring.split);
+
+    if (!proration) {
+      due.push({
+        recurringId: recurring.recurringId,
+        label: recurring.label,
+        payerId: recurring.payerId,
+        amount: recurring.amount,
+        shares: fullMonthShares,
+      });
+      continue;
+    }
+
+    let detail: ProratedShare[];
+    try {
+      detail = computeProratedShares(
+        recurring.amount,
+        fullMonthShares,
+        proration.members,
+        proration.month,
+      );
+    } catch {
+      // Personne n'était présent ce mois-là : générer un loyer à répartir
+      // entre des gens partis n'aurait aucun sens. On saute le modèle plutôt
+      // que d'inventer un débiteur — il reste intact pour les mois suivants.
+      continue;
+    }
+
     due.push({
       recurringId: recurring.recurringId,
       label: recurring.label,
       payerId: recurring.payerId,
       amount: recurring.amount,
-      shares: computeSplit(recurring.amount, recurring.split),
+      shares: new Map(detail.map((d) => [d.memberId, d.share])),
+      proration: detail,
     });
   }
 

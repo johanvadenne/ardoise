@@ -15,7 +15,10 @@
 	} from '$lib/components/ExpenseForm.svelte';
 	import { updateExpense } from '$lib/commands/expenses.js';
 	import { isDateLocked } from '$lib/period-lock.js';
-	import { loadCachedProjections } from '$lib/replay.js';
+	import { EXPENSE_CATEGORIES } from '$lib/categories.js';
+	import { categoryIdFrom, setGroupCategories } from '$lib/commands/categories.js';
+	import { setMemberWeight } from '$lib/commands/members.js';
+	import { loadProjections, replayGroup } from '$lib/replay.js';
 	import { getSession, type GroupSession } from '$lib/session.js';
 	import { createHttpSyncApi, syncGroup } from '$lib/sync.js';
 
@@ -25,6 +28,7 @@
 	let session = $state<GroupSession | null>(null);
 	let projections = $state<SerializedProjections | null>(null);
 	let expense = $state<ExpenseProjectionJSON | null>(null);
+	let loaded = $state(false);
 
 	const currency = $derived(projections?.groups[0]?.currency ?? 'EUR');
 	const members = $derived((projections?.members ?? []).filter((m) => !m.removed));
@@ -35,7 +39,6 @@
 			definition: splitInputFromJSON(p.definition),
 		})),
 	);
-
 	// Only the final ventilation is ever stored (section 6.2 of the product
 	// doc) — never the split mode that produced it. Editing starts from
 	// exactly those amounts as a "fixed" split; switching mode recomputes.
@@ -45,8 +48,12 @@
 			label: expense.label,
 			date: expense.date,
 			amountCents: expense.amount,
-			payerId: expense.payerId,
+			payers: sharesFromJSON(expense.payers),
 			...(expense.category ? { category: expense.category } : {}),
+			// La provenance repart telle quelle, taux compris (V2, lot B2) :
+			// corriger un libellé ne doit pas reconvertir la dépense au cours du
+			// jour, ce qui ferait bouger un solde qu'on ne pensait pas toucher.
+			...(expense.original ? { original: expense.original } : {}),
 			split: { mode: 'fixed', amounts: sharesFromJSON(expense.shares) },
 		};
 	});
@@ -58,13 +65,40 @@
 			return;
 		}
 
-		projections = await loadCachedProjections(groupId);
+		projections = await loadProjections(groupId);
 		expense = projections?.expenses.find((e) => e.expenseId === expenseId) ?? null;
+		loaded = true;
 	});
 
 	const locked = $derived(
 		projections !== null && expense !== null && isDateLocked(projections, expense.date),
 	);
+
+	/**
+	 * Règle **sa propre** part relative, sans quitter la saisie (V2, lot B1).
+	 * Le rejeu met à jour les poids que le formulaire relit, donc les
+	 * pourcentages se réajustent aussitôt.
+	 */
+	/** Crée une catégorie pour ce groupe, depuis le sélecteur (point 3). */
+	async function handleCreateCategory(emoji: string, label: string) {
+		const id = categoryIdFrom(label);
+		if (!id) throw new Error('Ce nom ne donne pas d’identifiant utilisable.');
+		const group = projections?.groups[0];
+		const existing = group?.customCategories ?? [];
+		if ([...existing, ...EXPENSE_CATEGORIES].some((c) => c.id === id)) {
+			throw new Error('Une catégorie porte déjà ce nom.');
+		}
+		const created = { id, emoji, label };
+		await setGroupCategories(groupId, [...existing, created], group?.disabledCategories ?? []);
+		projections = await replayGroup(groupId);
+		return created;
+	}
+
+	async function handleSetOwnWeight(weight: number) {
+		if (!session) return;
+		await setMemberWeight(groupId, session.memberId, weight);
+		projections = await replayGroup(groupId);
+	}
 
 	async function handleSubmit(values: ExpenseFormValues) {
 		// Checked against the expense's *original* date, matching what the
@@ -90,45 +124,30 @@
 	<title>Modifier une dépense — Zéro</title>
 </svelte:head>
 
-<main>
-	<a class="back" href="/groups/{groupId}/expenses/{expenseId}">← Retour</a>
+<main class="page">
 	<h1>Modifier la dépense</h1>
 
 	{#if locked}
-		<p class="status closed">
+		<p class="alert alert-error" role="alert">
 			Cette dépense appartient à une période clôturée. Rouvrez la période pour la modifier.
 		</p>
+		<a class="btn btn-secondary" href="/groups/{groupId}/period">Aller à la période</a>
 	{:else if initialValues}
 		<ExpenseForm
 			{members}
+			group={projections?.groups[0] ?? null}
+			meId={session?.memberId}
+			onSetOwnWeight={handleSetOwnWeight}
+			onCreateCategory={handleCreateCategory}
 			{currency}
 			{profiles}
 			initial={initialValues}
-			submitLabel="Enregistrer"
+			submitLabel="Enregistrer les modifications"
 			submittingLabel="Enregistrement…"
 			onSubmit={handleSubmit}
 		/>
-	{:else if expense === null}
-		<p>Dépense introuvable.</p>
+	{:else if loaded}
+		<p class="empty">Cette dépense est introuvable — elle a peut-être été supprimée.</p>
+		<a class="btn btn-secondary" href="/groups/{groupId}/expenses">Revenir aux dépenses</a>
 	{/if}
 </main>
-
-<style>
-	main {
-		max-width: 32rem;
-		margin: 0 auto;
-		padding: 2rem 1.5rem;
-		font-family: system-ui, sans-serif;
-	}
-
-	.back {
-		color: #666;
-		text-decoration: none;
-		font-size: 0.9rem;
-	}
-
-	.status.closed {
-		color: #b00020;
-		font-size: 0.9rem;
-	}
-</style>

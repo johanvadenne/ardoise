@@ -1,9 +1,13 @@
+import type { ContributionProjection } from './contribution.js';
+import type { FundCallProjection } from './fund-call.js';
+import type { ForeignAmount } from './exchange.js';
 import { money, type Money } from './money.js';
 import type {
   AttachmentProjection,
   DeviceProjection,
   GroupProjection,
   MemberProjection,
+  DepositProjection,
   PeriodProjection,
   Projections,
   SettlementProjection,
@@ -40,7 +44,8 @@ export type SplitInputJSON =
   | { readonly mode: 'equal'; readonly memberIds: readonly string[] }
   | { readonly mode: 'weighted'; readonly weights: Record<string, number> }
   | { readonly mode: 'percentage'; readonly percentages: Record<string, number> }
-  | { readonly mode: 'fixed'; readonly amounts: Record<string, number> };
+  | { readonly mode: 'fixed'; readonly amounts: Record<string, number> }
+  | { readonly mode: 'prorata'; readonly weights: Record<string, number> };
 
 export function splitInputToJSON(input: SplitInput): SplitInputJSON {
   switch (input.mode) {
@@ -52,6 +57,8 @@ export function splitInputToJSON(input: SplitInput): SplitInputJSON {
       return { mode: 'percentage', percentages: mapToRecord(input.percentages) };
     case 'fixed':
       return { mode: 'fixed', amounts: sharesToJSON(input.amounts) };
+    case 'prorata':
+      return { mode: 'prorata', weights: mapToRecord(input.weights) };
   }
 }
 
@@ -65,6 +72,8 @@ export function splitInputFromJSON(json: SplitInputJSON): SplitInput {
       return { mode: 'percentage', percentages: recordToMap(json.percentages) };
     case 'fixed':
       return { mode: 'fixed', amounts: sharesFromJSON(json.amounts) };
+    case 'prorata':
+      return { mode: 'prorata', weights: recordToMap(json.weights) };
   }
 }
 
@@ -72,11 +81,17 @@ export interface ExpenseProjectionJSON {
   readonly expenseId: string;
   readonly label: string;
   readonly date: string;
-  readonly payerId: string;
+  /** Les avances, sérialisées comme les parts (V1.2, lot A). */
+  readonly payers: Record<string, number>;
   readonly amount: number;
   readonly shares: Record<string, number>;
   readonly category?: string | undefined;
   readonly recurringId?: string | undefined;
+  /**
+   * La dépense avant conversion (V2, lot B2). Déjà plate — ni `Map` ni `Money` —
+   * donc elle traverse la sérialisation sans transformation.
+   */
+  readonly original?: ForeignAmount | undefined;
 }
 
 export interface RecurringExpenseProjectionJSON {
@@ -96,6 +111,24 @@ export interface SplitProfileProjectionJSON {
 }
 
 /**
+ * Une contribution sérialisée (V2, lot B4) : `shares` redevient un objet plat,
+ * comme partout ailleurs. Le reste est déjà du JSON.
+ */
+export interface ContributionProjectionJSON
+  extends Omit<ContributionProjection, 'shares' | 'amount'> {
+  readonly amount: number;
+  readonly shares: Record<string, number>;
+}
+
+/** Un appel de fonds sérialisé : ses deux tables de montants redeviennent plates. */
+export interface FundCallProjectionJSON
+  extends Omit<FundCallProjection, 'shares' | 'paid' | 'amount'> {
+  readonly amount: number;
+  readonly shares: Record<string, number>;
+  readonly paid: Record<string, number>;
+}
+
+/**
  * JSON-safe rendering of `computeProjections`'s output — for the API
  * snapshot response body and for the client's cold-start projections cache
  * (never a source of truth in either case: both are disposable, always
@@ -111,6 +144,9 @@ export interface SerializedProjections {
   readonly splitProfiles: readonly SplitProfileProjectionJSON[];
   readonly attachments: readonly AttachmentProjection[];
   readonly periods: readonly PeriodProjection[];
+  readonly deposits: readonly DepositProjection[];
+  readonly contributions: readonly ContributionProjectionJSON[];
+  readonly fundCalls: readonly FundCallProjectionJSON[];
 }
 
 export function projectionsToJSON(projections: Projections): SerializedProjections {
@@ -120,6 +156,7 @@ export function projectionsToJSON(projections: Projections): SerializedProjectio
     devices: [...projections.devices.values()],
     expenses: [...projections.expenses.values()].map((expense) => ({
       ...expense,
+      payers: sharesToJSON(expense.payers),
       shares: sharesToJSON(expense.shares),
     })),
     settlements: [...projections.settlements.values()],
@@ -133,5 +170,15 @@ export function projectionsToJSON(projections: Projections): SerializedProjectio
     })),
     attachments: [...projections.attachments.values()],
     periods: [...projections.periods.values()],
+    deposits: [...projections.deposits.values()],
+    contributions: [...projections.contributions.values()].map((contribution) => ({
+      ...contribution,
+      shares: sharesToJSON(contribution.shares),
+    })),
+    fundCalls: [...projections.fundCalls.values()].map((call) => ({
+      ...call,
+      shares: sharesToJSON(call.shares),
+      paid: sharesToJSON(call.paid),
+    })),
   };
 }

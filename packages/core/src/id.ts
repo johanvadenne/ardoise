@@ -61,3 +61,26 @@ export function generateEventId(): string {
 
   return toUuidString(value);
 }
+
+/**
+ * A plain UUID v4 for entity ids (member, expense, settlement…).
+ *
+ * Deliberately not `crypto.randomUUID()`: that one only exists in a **secure
+ * context** (HTTPS or localhost). Opened from a phone on the local network
+ * over plain HTTP — exactly how you test a PWA before deploying it — it is
+ * simply `undefined`, and every write crashes with "crypto.randomUUID is not
+ * a function". `crypto.getRandomValues` carries no such restriction, so it is
+ * the only source of randomness this package uses.
+ */
+export function generateId(): string {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+
+  // Version 4, variant RFC 4122.
+  bytes[6] = (bytes[6]! & 0x0f) | 0x40;
+  bytes[8] = (bytes[8]! & 0x3f) | 0x80;
+
+  let hex = '';
+  for (const byte of bytes) hex += byte.toString(16).padStart(2, '0');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
+}

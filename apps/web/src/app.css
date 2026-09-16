@@ -1,0 +1,606 @@
+/**
+ * Socle visuel unique de l'application.
+ *
+ * Avant ce fichier, chaque page redéclarait `font-family: system-ui` dans son
+ * propre bloc `<style>` et écrivait ses couleurs en dur : une page qui oubliait
+ * la ligne retombait en Times New Roman, et changer une nuance de gris
+ * demandait de toucher une vingtaine de fichiers.
+ *
+ * Trois règles pour la suite :
+ *  1. Aucune valeur de couleur, de rayon ou d'ombre en dur dans un composant —
+ *     toujours une variable définie ici. C'est ce qui rend le thème sombre
+ *     possible en une trentaine de lignes au lieu d'une réécriture.
+ *  2. Les contrôles natifs (input, select, textarea) sont stylés au niveau de
+ *     l'élément, donc toute page en profite sans être modifiée.
+ *  3. Tout ce qui se répète sur plus de deux écrans (alerte, champ de
+ *     formulaire, pastille, ligne de liste) vit ici sous forme de classe, pas
+ *     recopié dans chaque bloc `<style>` scopé.
+ */
+
+:root {
+	/* Texte — tous validés à 4,5:1 minimum sur leur fond (WCAG AA). */
+	--ink: #111111;
+	--ink-2: #333333;
+	--muted: #555555;
+	--faint: #666666;
+
+	/* Surfaces et traits */
+	--surface: #ffffff;
+	--surface-2: #fafafa;
+	--surface-3: #f4f4f5;
+	--line: #e5e5e5;
+	--line-strong: #d4d4d4;
+
+	/* Accent — identique au site vitrine, pour que l'app et le site se
+	   ressemblent au lieu de sembler venir de deux produits différents. */
+	--accent: #0d7a5f;
+	--accent-ink: #0a5f4a;
+	--accent-soft: #eaf6f1;
+
+	/* Argent : on doit à quelqu'un, ou on nous doit. */
+	--positive: #0d7a5f;
+	--negative: #b3261e;
+	--settled: #666666;
+
+	/* États */
+	--danger: #b00020;
+	--danger-soft: #fdf2f2;
+	--warn-bg: #fff8e1;
+	--warn-line: #e5b53d;
+	--warn-ink: #6b5500;
+
+	/* Formes */
+	--r-sm: 0.375rem;
+	--r: 0.5rem;
+	--r-lg: 0.75rem;
+	--r-full: 999px;
+
+	--shadow-1: 0 1px 2px rgb(0 0 0 / 0.06);
+	--shadow-2: 0 2px 8px rgb(0 0 0 / 0.08);
+	--shadow-3: 0 6px 24px rgb(0 0 0 / 0.12);
+
+	/* Cible tactile standard : 44px. Toute zone cliquable doit l'atteindre. */
+	--tap: 2.75rem;
+
+	--font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+	color-scheme: light;
+}
+
+/**
+ * Thème sombre. Aucune règle de composant n'est dupliquée : seules les valeurs
+ * des variables changent. Une inversion fait le travail toute seule —
+ * `--surface` devient sombre, donc le texte des boutons pleins (qui vaut
+ * `var(--surface)`) devient sombre sur un aplat clair, ce qui est exactement
+ * ce qu'on veut.
+ */
+@media (prefers-color-scheme: dark) {
+	:root {
+		--ink: #f2f2f2;
+		--ink-2: #dcdcdc;
+		--muted: #a8a8a8;
+		--faint: #9a9a9a;
+
+		--surface: #17181a;
+		--surface-2: #0f1011;
+		--surface-3: #232527;
+		--line: #2c2e31;
+		--line-strong: #3d4044;
+
+		--accent: #3ec99c;
+		--accent-ink: #6fdcb8;
+		--accent-soft: #16332a;
+
+		--positive: #3ec99c;
+		--negative: #ff9a90;
+		--settled: #9a9a9a;
+
+		--danger: #ff8078;
+		--danger-soft: #2a1618;
+		--warn-bg: #2a2415;
+		--warn-line: #7a6522;
+		--warn-ink: #e8cf8a;
+
+		--shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
+		--shadow-2: 0 2px 8px rgb(0 0 0 / 0.45);
+		--shadow-3: 0 6px 24px rgb(0 0 0 / 0.55);
+
+		color-scheme: dark;
+	}
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html {
+	-webkit-text-size-adjust: 100%;
+}
+
+body {
+	margin: 0;
+	font-family: var(--font);
+	font-size: 1rem;
+	line-height: 1.5;
+	color: var(--ink);
+	background: var(--surface-2);
+	/* Respiration sous la barre d'onglets fixe sur mobile. */
+	overscroll-behavior-y: contain;
+}
+
+h1,
+h2,
+h3 {
+	letter-spacing: -0.015em;
+	line-height: 1.2;
+	text-wrap: balance;
+}
+
+a {
+	color: var(--accent-ink);
+}
+
+:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+	border-radius: var(--r-sm);
+}
+
+/* Les chiffres d'argent s'alignent en colonne au lieu de danser. */
+.tabular {
+	font-variant-numeric: tabular-nums;
+}
+
+/* Lisible par un lecteur d'écran, invisible à l'œil. */
+.sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- Contrôles */
+
+button,
+input,
+select,
+textarea {
+	font: inherit;
+	color: inherit;
+}
+
+input:not([type='checkbox']):not([type='radio']),
+select,
+textarea {
+	width: 100%;
+	min-height: var(--tap);
+	padding: 0.5rem 0.75rem;
+	background: var(--surface);
+	border: 1px solid var(--line-strong);
+	border-radius: var(--r);
+	box-shadow: var(--shadow-1) inset;
+	transition:
+		border-color 0.12s ease,
+		box-shadow 0.12s ease;
+}
+
+input:not([type='checkbox']):not([type='radio']):focus,
+select:focus,
+textarea:focus {
+	outline: none;
+	border-color: var(--accent);
+	box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+input::placeholder,
+textarea::placeholder {
+	color: var(--faint);
+}
+
+/* Cases et boutons radio natifs : 13px par défaut, bien sous le minimum
+   tactile. On les agrandit plutôt que de les remplacer par un faux contrôle
+   qui perdrait le clavier et le lecteur d'écran au passage. */
+input[type='checkbox'],
+input[type='radio'] {
+	width: 1.15rem;
+	height: 1.15rem;
+	accent-color: var(--accent);
+	flex: none;
+}
+
+select {
+	appearance: none;
+	/* Chevron dessiné en CSS : aucune image à charger, aucun JS. */
+	background-image: linear-gradient(45deg, transparent 50%, var(--faint) 50%),
+		linear-gradient(135deg, var(--faint) 50%, transparent 50%);
+	background-position:
+		calc(100% - 1.05rem) 55%,
+		calc(100% - 0.7rem) 55%;
+	background-size:
+		0.35rem 0.35rem,
+		0.35rem 0.35rem;
+	background-repeat: no-repeat;
+	padding-right: 2rem;
+}
+
+/* Un bouton natif reste un bouton natif : on ne repeint que ceux qui portent
+   une classe, pour ne casser aucune page existante. */
+.btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.4rem;
+	min-height: var(--tap);
+	padding: 0.5rem 1.1rem;
+	border: 1px solid transparent;
+	border-radius: var(--r);
+	background: var(--surface);
+	color: var(--ink);
+	font-weight: 600;
+	text-decoration: none;
+	cursor: pointer;
+	white-space: nowrap;
+	transition:
+		background 0.12s ease,
+		border-color 0.12s ease,
+		transform 0.06s ease;
+}
+
+.btn:active {
+	transform: translateY(1px);
+}
+
+.btn:disabled {
+	opacity: 0.55;
+	cursor: not-allowed;
+	transform: none;
+}
+
+.btn-block {
+	width: 100%;
+}
+
+.btn-primary {
+	background: var(--ink);
+	color: var(--surface);
+	box-shadow: var(--shadow-1);
+}
+
+.btn-primary:hover:not(:disabled) {
+	background: var(--ink-2);
+}
+
+.btn-accent {
+	background: var(--accent);
+	color: var(--surface);
+	box-shadow: var(--shadow-1);
+}
+
+.btn-accent:hover:not(:disabled) {
+	background: var(--accent-ink);
+}
+
+.btn-secondary {
+	background: var(--surface);
+	border-color: var(--line-strong);
+}
+
+.btn-secondary:hover:not(:disabled) {
+	background: var(--surface-3);
+}
+
+.btn-ghost {
+	background: transparent;
+	color: var(--muted);
+	font-weight: 500;
+	padding-inline: 0.6rem;
+}
+
+.btn-ghost:hover:not(:disabled) {
+	background: var(--surface-3);
+	color: var(--ink);
+}
+
+.btn-danger {
+	background: var(--surface);
+	border-color: var(--line-strong);
+	color: var(--danger);
+}
+
+.btn-danger:hover:not(:disabled) {
+	background: var(--danger-soft);
+	border-color: var(--danger);
+}
+
+.btn-danger-solid {
+	background: var(--danger);
+	color: var(--surface);
+}
+
+.btn-danger-solid:hover:not(:disabled) {
+	filter: brightness(1.12);
+}
+
+/* Bouton icône : 44px de zone cliquable, quelle que soit la taille du glyphe. */
+.btn-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: var(--tap);
+	height: var(--tap);
+	padding: 0;
+	border: 1px solid transparent;
+	border-radius: var(--r);
+	background: transparent;
+	color: var(--faint);
+	font-size: 1.1rem;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.btn-icon:hover:not(:disabled) {
+	background: var(--surface-3);
+	color: var(--ink);
+}
+
+.btn-icon:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+/* Variante courte, réservée aux actions secondaires d'une ligne de liste, où
+   un bouton pleine taille écraserait la ligne. Reste au-dessus du minimum
+   WCAG 2.2 (24px) et espacée de ses voisines. */
+.btn-sm {
+	min-height: 2.25rem;
+	padding: 0.25rem 0.7rem;
+	font-size: 0.85rem;
+}
+
+/* -------------------------------------------------------------- Conteneurs */
+
+.page {
+	max-width: 34rem;
+	margin: 0 auto;
+	padding: 1.25rem 1rem 2rem;
+}
+
+.card {
+	background: var(--surface);
+	border: 1px solid var(--line);
+	border-radius: var(--r-lg);
+	box-shadow: var(--shadow-1);
+}
+
+.stack > * + * {
+	margin-top: 1rem;
+}
+
+/* Titre d'écran. Même taille et même marge partout : un écran ne doit pas
+   paraître « plus important » qu'un autre à cause d'un h1 laissé par défaut. */
+.page > h1 {
+	/* En flex pour qu'une pastille (« ✨ Payant ») posée à côté du titre
+	   s'aligne sur sa ligne de base au lieu de flotter. */
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	font-size: 1.5rem;
+	margin: 0 0 0.35rem;
+}
+
+/* Phrase d'explication sous un titre — à quoi sert cet écran, en une ligne. */
+.lede {
+	color: var(--muted);
+	font-size: 0.9rem;
+	line-height: 1.5;
+	margin: 0 0 1.25rem;
+}
+
+/* Micro-titre de section : la hiérarchie se lit par la graisse et la casse,
+   pas par une taille de police plus grosse que le contenu qu'elle annonce. */
+.section-head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 1rem;
+	margin: 2rem 0 0.6rem;
+	padding-inline: 0.15rem;
+}
+
+.section-head h2 {
+	margin: 0;
+	font-size: 0.8rem;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--faint);
+}
+
+/* Lien d'action aligné à droite d'un micro-titre. */
+.section-link {
+	background: none;
+	border: none;
+	padding: 0;
+	font-size: 0.85rem;
+	font-weight: 600;
+	color: var(--accent-ink);
+	text-decoration: none;
+	cursor: pointer;
+}
+
+.section-link:hover {
+	text-decoration: underline;
+}
+
+/* ------------------------------------------------------------------ Listes */
+
+/* Liste en lignes dans une carte. À combiner avec `.card`. */
+.rows {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	overflow: hidden;
+}
+
+.rows > li + li {
+	border-top: 1px solid var(--line);
+}
+
+.rows > li {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.4rem 0.75rem;
+	padding: 0.75rem 1rem;
+}
+
+/* --------------------------------------------------------------- Messages */
+
+.alert {
+	border: 1px solid var(--line);
+	border-radius: var(--r);
+	padding: 0.7rem 0.9rem;
+	font-size: 0.9rem;
+	line-height: 1.5;
+	margin: 0 0 1rem;
+}
+
+.alert-error {
+	background: var(--danger-soft);
+	border-color: var(--danger);
+	color: var(--danger);
+}
+
+.alert-warn {
+	background: var(--warn-bg);
+	border-color: var(--warn-line);
+	color: var(--warn-ink);
+}
+
+.alert-info {
+	background: var(--accent-soft);
+	border-color: var(--accent);
+	color: var(--accent-ink);
+}
+
+/* État vide : une phrase qui dit quoi faire, pas un constat d'absence. */
+.empty {
+	margin: 0;
+	padding: 1rem;
+	color: var(--muted);
+	font-size: 0.9rem;
+	line-height: 1.5;
+}
+
+.hint {
+	color: var(--muted);
+	font-size: 0.85rem;
+	line-height: 1.5;
+	margin: 0.6rem 0 0;
+}
+
+.badge {
+	display: inline-block;
+	border: 1px solid var(--line-strong);
+	border-radius: var(--r-full);
+	padding: 0.05rem 0.55rem;
+	font-size: 0.72rem;
+	font-weight: 600;
+	letter-spacing: 0.01em;
+	color: var(--muted);
+	white-space: nowrap;
+}
+
+.badge-accent {
+	color: var(--accent-ink);
+	border-color: var(--accent);
+	background: var(--accent-soft);
+}
+
+.badge-danger {
+	color: var(--danger);
+	border-color: var(--danger);
+	background: var(--danger-soft);
+}
+
+/* ------------------------------------------------------------ Formulaires */
+
+.form {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+}
+
+/* Un champ = son étiquette au-dessus, jamais un simple placeholder : le
+   placeholder disparaît dès qu'on tape, et avec lui la seule indication de ce
+   qu'on est en train de remplir. */
+.field {
+	display: flex;
+	flex-direction: column;
+	gap: 0.3rem;
+	font-size: 0.85rem;
+	font-weight: 600;
+	color: var(--ink-2);
+}
+
+.field > input,
+.field > select,
+.field > textarea {
+	font-weight: 400;
+	color: var(--ink);
+}
+
+/* Deux champs côte à côte qui repassent l'un sous l'autre sur petit écran. */
+.field-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1rem;
+}
+
+.field-row > .field {
+	flex: 1 1 9rem;
+}
+
+.field-check {
+	flex-direction: row;
+	align-items: center;
+	gap: 0.6rem;
+	font-weight: 400;
+	font-size: 0.9rem;
+	min-height: var(--tap);
+	cursor: pointer;
+}
+
+/* ------------------------------------------------------------------- Divers */
+
+.muted {
+	color: var(--muted);
+}
+
+.amount-positive {
+	color: var(--positive);
+}
+
+.amount-negative {
+	color: var(--negative);
+}
+
+.amount-settled {
+	color: var(--settled);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		transition-duration: 0.01ms !important;
+		animation-duration: 0.01ms !important;
+	}
+}

@@ -121,6 +121,9 @@ export const invites = pgTable('invites', {
   tokenHash: text('token_hash').primaryKey(),
   groupId: uuid('group_id').notNull(),
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  // Le rôle porté par le lien (V2, lot B5). Nullable : les invitations
+  // antérieures n'en ont pas, et l'absence vaut le rôle par défaut.
+  role: text('role'),
 });
 
 export const subscriptions = pgTable('subscriptions', {
@@ -144,4 +147,63 @@ export const subscriptions = pgTable('subscriptions', {
 export const users = pgTable('users', {
   id: uuid('id').primaryKey(),
   email: text('email').notNull().unique(),
+});
+
+/**
+ * Les adresses email rattachées aux membres (V1.1, lot C).
+ *
+ * Volontairement **hors du journal d'événements** : celui-ci est append-only,
+ * or une adresse email doit pouvoir être corrigée et effacée sur demande
+ * (RGPD, droits de rectification et d'effacement). Une table mutable, comme
+ * `subscriptions`, est le seul endroit où ces deux droits sont honorables.
+ */
+export const memberEmails = pgTable(
+  'member_emails',
+  {
+    groupId: uuid('group_id').notNull(),
+    memberId: uuid('member_id').notNull(),
+    email: text('email').notNull(),
+    // Ouvre la consultation en lecture seule et la désinscription en un clic.
+    // N'autorise aucune écriture sur le groupe.
+    token: text('token').notNull().unique(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.groupId, table.memberId] })],
+);
+
+/**
+ * Les IBAN rattachés aux membres, **chiffrés** (V1.1, lot A — QR de virement).
+ *
+ * Hors du journal d'événements pour la même raison que les emails : une
+ * coordonnée bancaire doit pouvoir être corrigée et effacée, ce qu'un journal
+ * append-only interdit. Et jamais en clair : la colonne ne contient que le
+ * résultat de `seal()`, illisible sans la clé du serveur.
+ */
+export const memberIbans = pgTable(
+  'member_ibans',
+  {
+    groupId: uuid('group_id').notNull(),
+    memberId: uuid('member_id').notNull(),
+    // Enveloppe `v1.iv.tag.chiffré` — jamais un IBAN lisible.
+    sealedIban: text('sealed_iban').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.groupId, table.memberId] })],
+);
+
+/**
+ * Les appareils révoqués (V2, lot B5).
+ *
+ * Index dérivé du journal, pas source de vérité : l'événement `device.revoked`
+ * fait foi, cette table ne fait que permettre au middleware d'authentification
+ * de refuser un jeton sans rejouer tout le journal à chaque requête. Elle est
+ * intégralement reconstructible.
+ *
+ * Sans elle, révoquer ne révoquerait rien : le jeton d'appareil est un JWT
+ * signé, donc valable jusqu'à son expiration même après la révocation.
+ */
+export const revokedDevices = pgTable('revoked_devices', {
+  deviceId: uuid('device_id').primaryKey(),
+  groupId: uuid('group_id').notNull(),
+  revokedAt: timestamp('revoked_at', { withTimezone: true }).notNull().defaultNow(),
 });

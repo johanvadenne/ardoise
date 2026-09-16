@@ -16,6 +16,7 @@ export class PostgresInviteStore implements InviteStore {
       tokenHash: invite.tokenHash,
       groupId: invite.groupId,
       expiresAt: new Date(invite.expiresAt),
+      role: invite.role ?? null,
     });
   }
 
@@ -25,7 +26,15 @@ export class PostgresInviteStore implements InviteStore {
       .from(invites)
       .where(eq(invites.tokenHash, tokenHash))
       .limit(1);
-    return row ? { tokenHash: row.tokenHash, groupId: row.groupId, expiresAt: row.expiresAt.toISOString() } : null;
+    if (!row) return null;
+    return {
+      tokenHash: row.tokenHash,
+      groupId: row.groupId,
+      expiresAt: row.expiresAt.toISOString(),
+      // Une colonne nulle veut dire « aucun rôle porté par ce lien », pas
+      // « rôle nul » : le champ disparaît plutôt que de valoir null.
+      ...(row.role ? { role: row.role as Invite['role'] } : {}),
+    };
   }
 
   async revoke(tokenHash: string): Promise<void> {

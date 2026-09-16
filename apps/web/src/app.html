@@ -4,6 +4,11 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="text-scale" content="scale" />
+		<!-- Couleur de la barre d'état une fois l'application installée. Deux
+		     déclarations plutôt qu'une : le manifeste n'en accepte qu'une seule,
+		     et une barre blanche au-dessus d'une interface sombre se voit. -->
+		<meta name="theme-color" media="(prefers-color-scheme: light)" content="#fafafa" />
+		<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1011" />
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">

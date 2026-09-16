@@ -200,7 +200,9 @@ describe('Zéro API', () => {
     });
     const body = await res.json();
     expect(body.seq).toBe(2);
-    expect(body.projections.members).toEqual([{ memberId, name: 'Alice', removed: false }]);
+    expect(body.projections.members).toMatchObject([
+      { memberId, name: 'Alice', removed: false },
+    ]);
     expect(body.projections.expenses[0].shares).toEqual({ [memberId]: 2000 });
   });
 
@@ -223,5 +225,49 @@ describe('Zéro API', () => {
     const body = await res.json();
     expect(body.seq).toBe(0);
     expect(body.projections.expenses).toEqual([]);
+  });
+});
+
+describe('CORS', () => {
+  // Local dev runs the web app and API on different ports (see the "how to
+  // test on your phone" walkthrough) — without CORS headers, every fetch
+  // from the browser fails with a generic "NetworkError", never even
+  // reaching this server's logs. There are no cookies anywhere in this app
+  // (auth is a bearer token the client attaches itself), so a permissive
+  // origin carries no CSRF risk.
+  function buildApp() {
+    return createApp({
+      eventStore: new InMemoryEventStore(),
+      inviteStore: new InMemoryInviteStore(),
+      storage: new InMemoryStorage(),
+      subscriptionStore: new InMemorySubscriptionStore(),
+      paymentProvider: new InMemoryPaymentProvider(),
+      deviceTokenSecret: SECRET,
+    });
+  }
+
+  it('answers a preflight OPTIONS request with permissive CORS headers', async () => {
+    const app = buildApp();
+    const res = await app.request('/v1/groups', {
+      method: 'OPTIONS',
+      headers: {
+        Origin: 'http://192.168.1.50:5173',
+        'Access-Control-Request-Method': 'POST',
+        'Access-Control-Request-Headers': 'content-type',
+      },
+    });
+    expect(res.status).toBe(204);
+    expect(res.headers.get('access-control-allow-origin')).toBe('*');
+  });
+
+  it('includes the CORS header on a real cross-origin response', async () => {
+    const app = buildApp();
+    const res = await app.request('/v1/groups', {
+      method: 'POST',
+      headers: { Origin: 'http://192.168.1.50:5173', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Coloc', currency: 'EUR', founderName: 'Alice' }),
+    });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('access-control-allow-origin')).toBe('*');
   });
 });

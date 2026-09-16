@@ -1,4 +1,4 @@
-import type { PricingPlan } from '@zero/core';
+import type { MemberRole, PricingPlan } from '@zero/core';
 import { PUBLIC_API_BASE_URL } from '$env/static/public';
 
 export interface CreateGroupResult {
@@ -51,6 +51,10 @@ export function createGroup(input: {
   name: string;
   currency: string;
   founderName: string;
+  /** Étiquette de type (coloc, vacances…). N'influence aucun comportement. */
+  kind?: string;
+  /** Les autres membres, nommés dès la création — sans compte ni appareil. */
+  memberNames?: readonly string[];
 }): Promise<CreateGroupResult> {
   return request('/v1/groups', { method: 'POST', body: JSON.stringify(input) });
 }
@@ -66,13 +70,22 @@ export function redeemInvite(token: string, memberId: string): Promise<RedeemInv
   });
 }
 
+/**
+ * Crée un lien d'invitation, éventuellement porteur d'un rôle (V2, lot B5).
+ *
+ * Régler le rôle sur le lien plutôt qu'après coup supprime la fenêtre pendant
+ * laquelle le nouveau venu a tous les droits et où personne n'a encore pensé à
+ * les lui retirer.
+ */
 export function createInvite(
   groupId: string,
   deviceToken: string,
-): Promise<{ token: string; expiresAt: string }> {
+  role?: MemberRole,
+): Promise<{ token: string; expiresAt: string; role: MemberRole | null }> {
   return request(`/v1/groups/${groupId}/invites`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${deviceToken}` },
+    body: JSON.stringify(role ? { role } : {}),
   });
 }
 
@@ -175,6 +188,117 @@ export function cancelSubscription(groupId: string, deviceToken: string): Promis
 /** GDPR erasure, real and permanent — no soft delete on the server side. */
 export function deleteGroup(groupId: string, deviceToken: string): Promise<void> {
   return request(`/v1/groups/${groupId}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${deviceToken}` },
+  });
+}
+
+/**
+ * Récapitulatif par email (V1.1, lot C).
+ *
+ * L'adresse ne passe **jamais** par le journal d'événements : elle vit dans une
+ * table mutable côté serveur, seule façon d'honorer les droits de rectification
+ * et d'effacement. Ces appels sont donc des requêtes HTTP ordinaires, pas des
+ * commandes locales-d'abord comme le reste de l'application.
+ */
+export function fetchMemberEmail(
+  groupId: string,
+  deviceToken: string,
+  memberId: string,
+): Promise<{ email: string | null }> {
+  return request(`/v1/groups/${groupId}/members/${memberId}/email`, {
+    headers: { Authorization: `Bearer ${deviceToken}` },
+  });
+}
+
+export function linkMemberEmail(
+  groupId: string,
+  deviceToken: string,
+  memberId: string,
+  email: string,
+): Promise<void> {
+  return request(`/v1/groups/${groupId}/members/${memberId}/email`, {
+    method: 'PUT',
+    headers: { Authorization: `Bearer ${deviceToken}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email }),
+  });
+}
+
+export function unlinkMemberEmail(
+  groupId: string,
+  deviceToken: string,
+  memberId: string,
+): Promise<void> {
+  return request(`/v1/groups/${groupId}/members/${memberId}/email`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${deviceToken}` },
+  });
+}
+
+export interface PublicRecap {
+  readonly groupName: string;
+  readonly currency: string;
+  readonly email: string;
+  readonly recap: {
+    readonly memberName: string;
+    readonly month: string;
+    readonly balance: number;
+    readonly paid: number;
+    readonly owed: number;
+    readonly groupTotal: number;
+    readonly lines: readonly {
+      readonly label: string;
+      readonly date: string;
+      readonly amount: number;
+      readonly share: number;
+      readonly paidByMe: boolean;
+    }[];
+  };
+}
+
+/** Consultation en lecture seule : aucun jeton d'appareil, juste le lien reçu. */
+export function fetchPublicRecap(token: string, month?: string): Promise<PublicRecap> {
+  const query = month ? `?mois=${encodeURIComponent(month)}` : '';
+  return request(`/v1/recap/${encodeURIComponent(token)}${query}`);
+}
+
+export function unsubscribeFromRecap(token: string): Promise<void> {
+  return request(`/v1/recap/${encodeURIComponent(token)}/unsubscribe`, { method: 'POST' });
+}
+
+/**
+ * IBAN synchronisé (V1.1, lot A). Le serveur le range chiffré ; il ne transite
+ * en clair que sur la connexion TLS, comme tout le reste.
+ */
+export function fetchMemberIban(
+  groupId: string,
+  deviceToken: string,
+  memberId: string,
+): Promise<{ iban: string | null }> {
+  return request(`/v1/groups/${groupId}/members/${memberId}/iban`, {
+    headers: { Authorization: `Bearer ${deviceToken}` },
+  });
+}
+
+export function linkMemberIban(
+  groupId: string,
+  deviceToken: string,
+  memberId: string,
+  iban: string,
+): Promise<void> {
+  return request(`/v1/groups/${groupId}/members/${memberId}/iban`, {
+    method: 'PUT',
+    headers: { Authorization: `Bearer ${deviceToken}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ iban }),
+  });
+}
+
+export function unlinkMemberIban(
+  groupId: string,
+  deviceToken: string,
+  memberId: string,
+): Promise<void> {
+  return request(`/v1/groups/${groupId}/members/${memberId}/iban`, {
     method: 'DELETE',
     headers: { Authorization: `Bearer ${deviceToken}` },
   });

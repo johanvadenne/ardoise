@@ -14,6 +14,9 @@ const emptyProjections: SerializedProjections = {
   splitProfiles: [],
   attachments: [],
   periods: [],
+  deposits: [],
+  contributions: [],
+  fundCalls: [],
 };
 
 function fakeApi(overrides: Partial<SyncApi> = {}): SyncApi {
@@ -150,6 +153,6 @@ describe('hard scenario: the tab closes mid-sync', () => {
 
     expect(await db.events.get('e1')).toBeDefined();
     const json = await import('../src/lib/replay.js').then((m) => m.loadCachedProjections(groupId));
-    expect(json?.members).toEqual([{ memberId: 'm1', name: 'Alice', removed: false }]);
+    expect(json?.members).toMatchObject([{ memberId: 'm1', name: 'Alice', removed: false }]);
   });
 });

@@ -17,7 +17,7 @@ describe('expense commands', () => {
       groupId,
       label: 'Courses',
       date: '2026-09-13',
-      payerId: 'alice',
+      payers: new Map([['alice', 3000]]),
       amountCents: 3000,
       split: { mode: 'equal', memberIds: ['alice', 'bob', 'carol'] },
     });
@@ -26,7 +26,7 @@ describe('expense commands', () => {
 
     const json = await loadCachedProjections(groupId);
     const expense = json?.expenses.find((e) => e.expenseId === expenseId);
-    expect(expense).toMatchObject({ label: 'Courses', date: '2026-09-13', payerId: 'alice', amount: 3000 });
+    expect(expense).toMatchObject({ label: 'Courses', date: '2026-09-13', payers: { alice: 3000 }, amount: 3000 });
     expect(expense?.shares).toEqual({ alice: 1000, bob: 1000, carol: 1000 });
   });
 
@@ -36,7 +36,7 @@ describe('expense commands', () => {
       groupId,
       label: 'Courses',
       date: '2026-09-13',
-      payerId: 'alice',
+      payers: new Map([['alice', 1000]]),
       amountCents: 1000,
       split: { mode: 'equal', memberIds: ['alice'] },
     });
@@ -50,7 +50,7 @@ describe('expense commands', () => {
       groupId,
       label: 'Courses',
       date: '2026-09-13',
-      payerId: 'alice',
+      payers: new Map([['alice', 1000]]),
       amountCents: 1000,
       split: { mode: 'equal', memberIds: ['alice'] },
       category: 'Alimentation',
@@ -65,7 +65,7 @@ describe('expense commands', () => {
         groupId: 'g1',
         label: 'Courses',
         date: '2026-09-13',
-        payerId: 'alice',
+        payers: new Map([['alice', 1000]]),
         amountCents: 1000,
         split: { mode: 'fixed', amounts: new Map([['alice', 500 as never]]) },
       }),
@@ -78,7 +78,7 @@ describe('expense commands', () => {
       groupId,
       label: 'Courses',
       date: '2026-09-13',
-      payerId: 'alice',
+      payers: new Map([['alice', 1000]]),
       amountCents: 1000,
       split: { mode: 'equal', memberIds: ['alice', 'bob'] },
     });
@@ -88,14 +88,14 @@ describe('expense commands', () => {
       expenseId,
       label: 'Courses (corrigé)',
       date: '2026-09-14',
-      payerId: 'bob',
+      payers: new Map([['bob', 2000]]),
       amountCents: 2000,
       split: { mode: 'equal', memberIds: ['alice', 'bob'] },
     });
 
     const json = await loadCachedProjections(groupId);
     const expense = json?.expenses.find((e) => e.expenseId === expenseId);
-    expect(expense).toMatchObject({ label: 'Courses (corrigé)', date: '2026-09-14', payerId: 'bob', amount: 2000 });
+    expect(expense).toMatchObject({ label: 'Courses (corrigé)', date: '2026-09-14', payers: { bob: 2000 }, amount: 2000 });
   });
 
   it('deletes an expense, removing it from the projections', async () => {
@@ -104,7 +104,7 @@ describe('expense commands', () => {
       groupId,
       label: 'Courses',
       date: '2026-09-13',
-      payerId: 'alice',
+      payers: new Map([['alice', 1000]]),
       amountCents: 1000,
       split: { mode: 'equal', memberIds: ['alice'] },
     });

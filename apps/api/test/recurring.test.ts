@@ -42,7 +42,15 @@ describe('generateDueRecurringExpenses', () => {
     const projections = computeProjections(stored.map(toDomainEvent));
     expect(projections.expenses.size).toBe(1);
     const [expense] = [...projections.expenses.values()];
-    expect(expense).toMatchObject({ label: 'Loyer', payerId: 'alice', amount: 80000, date: '2026-09-05' });
+    // Le serveur continue d'émettre des récurrentes en v1 : c'est valide pour
+    // toujours, et ça garde le chemin de rejeu v1 vivant en production plutôt
+    // que seulement dans un test. Le rejeu le normalise en une avance unique.
+    expect(expense).toMatchObject({
+      label: 'Loyer',
+      payers: new Map([['alice', 80000]]),
+      amount: 80000,
+      date: '2026-09-05',
+    });
   });
 
   it('does not generate anything on a day that does not match', async () => {

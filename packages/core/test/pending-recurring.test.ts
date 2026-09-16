@@ -21,7 +21,7 @@ function confirmedExpense(overrides: Partial<ExpenseProjection> = {}): ExpensePr
     expenseId: 'e1',
     label: 'Électricité',
     date: '2026-09-10',
-    payerId: 'alice',
+    payers: new Map([['alice', money(4500)]]),
     amount: money(4500),
     shares: new Map([['alice', money(2250)], ['bob', money(2250)]]),
     recurringId: 'r1',

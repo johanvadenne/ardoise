@@ -40,12 +40,13 @@
 				memberId: result.memberId,
 				memberName,
 				deviceToken: result.deviceToken,
+				deviceId: result.deviceId,
 			});
 
 			const api = createHttpSyncApi(PUBLIC_API_BASE_URL, () => result.deviceToken);
 			await syncGroup(result.groupId, api);
 
-			await goto(`/groups/${result.groupId}`);
+			await goto(`/groups/${result.groupId}/expenses`);
 		} catch {
 			error = 'Impossible de rejoindre le groupe pour le moment.';
 			joiningMemberId = null;
@@ -57,69 +58,117 @@
 	<title>Rejoindre un groupe — Zéro</title>
 </svelte:head>
 
-<main>
+<main class="page">
 	{#if loading}
-		<p>Chargement…</p>
-	{:else if error}
-		<p class="error">{error}</p>
-		<a href="/">Retour à l'accueil</a>
+		<p class="loading">Ouverture de l'invitation…</p>
+	{:else if error && !preview}
+		<h1>Lien inutilisable</h1>
+		<p class="alert alert-error" role="alert">{error}</p>
+		<p class="lede">Demandez un nouveau lien à la personne qui vous a invité — ils expirent vite, exprès.</p>
+		<a class="btn btn-secondary" href="/">Aller à l'accueil</a>
 	{:else if preview}
+		<p class="invited-to">Invitation à rejoindre</p>
 		<h1>{preview.groupName}</h1>
-		<p class="subtitle">Qui êtes-vous ?</p>
+		<p class="lede">Qui êtes-vous dans ce groupe ? Touchez votre nom, c'est tout.</p>
 
-		<ul class="members">
+		{#if error}
+			<p class="alert alert-error" role="alert">{error}</p>
+		{/if}
+
+		<ul class="rows card members">
 			{#each preview.members as member (member.memberId)}
 				<li>
 					<button
 						onclick={() => chooseMember(member.memberId, member.name)}
 						disabled={joiningMemberId !== null}
 					>
-						{joiningMemberId === member.memberId ? '…' : member.name}
+						<span class="name">{member.name}</span>
+						{#if joiningMemberId === member.memberId}
+							<span class="state">Connexion…</span>
+						{:else}
+							<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+								<path
+									d="m6 3 5 5-5 5"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="1.75"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+								/>
+							</svg>
+						{/if}
 					</button>
 				</li>
 			{/each}
 		</ul>
+
+		<p class="hint">
+			Votre nom n'est pas dans la liste ? Demandez à un membre de l'ajouter, puis rouvrez ce lien.
+		</p>
 	{/if}
 </main>
 
 <style>
-	main {
-		max-width: 24rem;
-		margin: 0 auto;
-		padding: 2rem 1.5rem;
-		font-family: system-ui, sans-serif;
+	.loading {
+		color: var(--muted);
 		text-align: center;
+		padding: 3rem 0;
 	}
 
-	.subtitle {
-		color: #666;
+	.invited-to {
+		margin: 0;
+		color: var(--muted);
+		font-size: 0.85rem;
+		font-weight: 600;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
 	}
 
-	.error {
-		color: #b00020;
-	}
-
-	.members {
-		list-style: none;
+	.members > li {
 		padding: 0;
-		display: flex;
-		flex-direction: column;
-		gap: 0.75rem;
-		margin-top: 1.5rem;
 	}
 
+	/* Un nom = une cible pleine largeur. C'est le seul geste de cet écran,
+	   il ne doit pas se rater. */
 	.members button {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
 		width: 100%;
+		min-height: 3.5rem;
 		padding: 0.75rem 1rem;
-		background: #f3f3f3;
-		border: 1px solid #ddd;
-		border-radius: 0.5rem;
-		font-size: 1rem;
+		background: none;
+		border: none;
+		text-align: left;
 		cursor: pointer;
+		color: var(--ink);
+	}
+
+	.members button:hover:not(:disabled) {
+		background: var(--surface-3);
 	}
 
 	.members button:disabled {
-		opacity: 0.6;
-		cursor: default;
+		opacity: 0.55;
+		cursor: not-allowed;
+	}
+
+	.members .name {
+		font-weight: 600;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.members .state {
+		color: var(--muted);
+		font-size: 0.85rem;
+		flex: none;
+	}
+
+	.members svg {
+		flex: none;
+		color: var(--faint);
 	}
 </style>

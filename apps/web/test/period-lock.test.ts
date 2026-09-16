@@ -13,6 +13,9 @@ function projections(periods: SerializedProjections['periods']): SerializedProje
     splitProfiles: [],
     attachments: [],
     periods,
+    deposits: [],
+    contributions: [],
+    fundCalls: [],
   };
 }
 

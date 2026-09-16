@@ -36,7 +36,16 @@ describe('computeProjections', () => {
     ];
     const { members } = computeProjections(events);
     // Removal is a soft flag, never a deletion — history must stay intact.
-    expect(members.get('m1')).toEqual({ memberId: 'm1', name: 'Alicia', removed: true });
+    expect(members.get('m1')).toEqual({
+      memberId: 'm1',
+      name: 'Alicia',
+      removed: true,
+      notificationLevel: 'all',
+      weights: [],
+      periods: [{ from: null, to: null }],
+      joinedOn: null,
+      leftOn: null,
+    });
   });
 
   it('links a device to a member', () => {
@@ -202,6 +211,15 @@ describe('computeProjections', () => {
       { type: 'member.added', seq: 1, payload: { v: 1, memberId: 'm1', name: 'Alice' } },
     ];
     const { members } = computeProjections(events);
-    expect(members.get('m1')).toEqual({ memberId: 'm1', name: 'Alice', removed: true });
+    expect(members.get('m1')).toEqual({
+      memberId: 'm1',
+      name: 'Alice',
+      removed: true,
+      notificationLevel: 'all',
+      weights: [],
+      periods: [{ from: null, to: null }],
+      joinedOn: null,
+      leftOn: null,
+    });
   });
 });

@@ -3,6 +3,9 @@ import { createApp } from './app.js';
 import { InMemoryEventStore } from './event-store.memory.js';
 import { InMemoryInviteStore } from './invite-store.memory.js';
 import { InMemoryPaymentProvider } from './payment-provider.memory.js';
+import { InMemoryEmailProvider } from './email-provider.memory.js';
+import { InMemoryMemberEmailStore } from './member-email-store.memory.js';
+import { demoRates, InMemoryRateProvider } from './rate-provider.memory.js';
 import { InMemoryStorage } from './storage.memory.js';
 import { InMemorySubscriptionStore } from './subscription-store.memory.js';
 
@@ -20,6 +23,13 @@ const app = createApp({
   // Fake Stripe by default in dev too, so the checkout/webhook routes are pokeable by hand.
   paymentProvider: new InMemoryPaymentProvider(),
   deviceTokenSecret,
+  // Faux envoyeur : les récapitulatifs s'empilent en mémoire au lieu de partir.
+  memberEmailStore: new InMemoryMemberEmailStore(),
+  emailProvider: new InMemoryEmailProvider(),
+  publicAppUrl: 'http://localhost:5173',
+  // Des taux fixes plutôt que la vraie BCE : on peut travailler hors ligne, et
+  // les montants ne changent pas d'un jour à l'autre pendant qu'on teste.
+  rateProvider: new InMemoryRateProvider([demoRates(new Date().toISOString().slice(0, 10))]),
 });
 
 serve({ fetch: app.fetch, port }, (info) => {

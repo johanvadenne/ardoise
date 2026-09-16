@@ -3,6 +3,13 @@ import { createApp } from './app.js';
 import { createDatabase } from './db/client.js';
 import { PostgresEventStore } from './event-store.postgres.js';
 import { PostgresInviteStore } from './invite-store.postgres.js';
+import type { EmailProvider } from './email-provider.js';
+import { ResendEmailProvider } from './email-provider.resend.js';
+import { PostgresMemberEmailStore } from './member-email-store.postgres.js';
+import { PostgresMemberIbanStore } from './member-iban-store.postgres.js';
+import { parseEncryptionKey } from './crypto/secret-box.js';
+import { createEcbRateProvider } from './rate-provider.ecb.js';
+import { PostgresDeviceRevocationStore } from './device-revocation-store.postgres.js';
 import type { PaymentProvider } from './payment-provider.js';
 import { StripePaymentProvider } from './payment-provider.stripe.js';
 import { initSentry } from './sentry.js';
@@ -37,6 +44,23 @@ const paymentProvider: PaymentProvider | null =
       })
     : null;
 
+// Resend non plus n'a pas de compte réel : sans clé, le récapitulatif
+// mensuel n'est simplement pas envoyé, et rien d'autre ne change.
+const resendApiKey = process.env['RESEND_API_KEY'];
+const resendFrom = process.env['RESEND_FROM_ADDRESS'];
+const publicAppUrl = process.env['PUBLIC_APP_URL'] ?? '';
+
+const emailProvider: EmailProvider | null =
+  resendApiKey && resendFrom
+    ? new ResendEmailProvider({ apiKey: resendApiKey, fromAddress: resendFrom })
+    : null;
+
+// Sans cette clé, le stockage partagé d'IBAN est refusé par l'API — on ne
+// range jamais une coordonnée bancaire en clair. Générer une clé :
+//   node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+const ibanKeyRaw = process.env['IBAN_ENCRYPTION_KEY'];
+const ibanEncryptionKey = ibanKeyRaw ? parseEncryptionKey(ibanKeyRaw) : null;
+
 const db = createDatabase(databaseUrl);
 const app = createApp({
   eventStore: new PostgresEventStore(db),
@@ -45,6 +69,16 @@ const app = createApp({
   subscriptionStore: new PostgresSubscriptionStore(db),
   paymentProvider,
   deviceTokenSecret,
+  memberEmailStore: new PostgresMemberEmailStore(db),
+  memberIbanStore: new PostgresMemberIbanStore(db),
+  ibanEncryptionKey,
+  emailProvider,
+  publicAppUrl,
+  // Les taux de change (V2, lot B2). Aucune clé, aucun compte : la BCE publie
+  // ses taux de référence en accès libre. Injoignable, la route répond
+  // « indisponible » et la saisie manuelle prend le relais.
+  rateProvider: createEcbRateProvider(),
+  deviceRevocationStore: new PostgresDeviceRevocationStore(db),
 });
 
 serve({ fetch: app.fetch, port }, (info) => {

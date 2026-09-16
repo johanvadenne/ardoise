@@ -122,6 +122,26 @@ describe('attachments', () => {
     expect(bytes).toEqual(new Uint8Array(4).fill(7));
   });
 
+  /**
+   * La régression qui rendait les justificatifs inutilisables : le client
+   * téléverse, met `attachment.added` dans sa file locale, puis demande
+   * aussitôt l'image. Le journal du serveur ne connaît pas encore
+   * l'identifiant — et l'image doit malgré tout s'afficher.
+   */
+  it('serves a freshly uploaded file before its event has synced', async () => {
+    const uploadRes = await upload(randomUUID());
+    const { attachmentId } = await uploadRes.json();
+
+    // Aucun POST /events ici, volontairement.
+    const getRes = await app.request(`/v1/groups/${groupId}/attachments/${attachmentId}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+
+    expect(getRes.status).toBe(200);
+    expect(getRes.headers.get('content-type')).toBe('image/webp');
+    expect(new Uint8Array(await getRes.arrayBuffer())).toEqual(new Uint8Array(4).fill(7));
+  });
+
   it('404s a GET for an attachment the journal does not know about', async () => {
     const res = await app.request(`/v1/groups/${groupId}/attachments/${randomUUID()}`, {
       headers: { Authorization: `Bearer ${token}` },

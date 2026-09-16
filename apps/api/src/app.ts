@@ -1,26 +1,46 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import {
+  computeBalances,
+  computeLoans,
+  computeMonthlyRecap,
   computeProjections,
   generateEventId,
   gateAttachmentUpload,
   isEntitled,
+  isLoanActive,
+  isValidIban,
+  memberCan,
+  permissionDenialReason,
+  normalizeIban,
   projectionsToJSON,
   type Subscription,
   type WireEvent,
 } from '@zero/core';
 import { Hono } from 'hono';
+import { cors } from 'hono/cors';
 import { z } from 'zod';
 import { hashInviteToken, issueInviteToken } from './auth/invite-token.js';
 import type { AuthVariables } from './auth/middleware.js';
 import { deviceAuth } from './auth/middleware.js';
 import { signDeviceToken } from './auth/device-token.js';
+import type { EmailProvider } from './email-provider.js';
 import type { EventStore } from './event-store.js';
 import type { InviteStore } from './invite-store.js';
+import { InMemoryMemberEmailStore } from './member-email-store.memory.js';
+import { InMemoryMemberIbanStore } from './member-iban-store.memory.js';
+import type { MemberIbanStore } from './member-iban-store.js';
+import { open, seal, SecretBoxError } from './crypto/secret-box.js';
+import type { MemberEmailStore } from './member-email-store.js';
+import { sendClosureRecaps } from './recap-mailer.js';
 import { WebhookSignatureError, type PaymentProvider, type PricingPlan } from './payment-provider.js';
 import { findLockedIncomingEvent } from './period-lock.js';
 import { captureError } from './sentry.js';
+import { InMemoryDeviceRevocationStore } from './device-revocation-store.memory.js';
+import type { DeviceRevocationStore } from './device-revocation-store.js';
+import type { RateProvider } from './rate-provider.js';
 import type { Storage } from './storage.js';
 import type { SubscriptionRecord, SubscriptionStore } from './subscription-store.js';
+import { actorOrDefault, findRoleDenial } from './role-gate.js';
 import { findGatedIncomingEvent } from './subscription-gate.js';
 import { incomingEventSchema, toDomainEvent } from './wire.js';
 
@@ -32,6 +52,28 @@ export interface AppDeps {
   /** `null` when Stripe isn't configured yet — checkout/webhook routes answer `payments_not_configured` instead of crashing. */
   readonly paymentProvider: PaymentProvider | null;
   readonly deviceTokenSecret: string;
+  /** Les adresses email rattachées (V1.1, lot C). Par défaut en mémoire : sans `emailProvider`, rien n'est jamais envoyé, donc rien n'est perdu. `server.ts` passe l'adaptateur Postgres. */
+  readonly memberEmailStore?: MemberEmailStore;
+  /** `null` quand Resend n'est pas configuré — le récapitulatif n'est simplement pas envoyé, comme Stripe absent n'empêche pas l'application de tourner. */
+  readonly emailProvider?: EmailProvider | null;
+  /** Racine publique de l'application web, pour bâtir les liens de consultation et de désinscription. */
+  readonly publicAppUrl?: string;
+  /** Les IBAN synchronisés (V1.1, lot A), toujours chiffrés au repos. */
+  readonly memberIbanStore?: MemberIbanStore;
+  /** `null` sans clé configurée : le stockage synchronisé d'IBAN est alors refusé, plutôt que d'écrire en clair. */
+  readonly ibanEncryptionKey?: Buffer | null;
+  /**
+   * La source des taux de change (V2, lot B2). Absente, la route répond
+   * « indisponible » et l'écran demande le taux à la main : aucune
+   * fonctionnalité ne s'arrête, aucune conversion n'est inventée.
+   */
+  readonly rateProvider?: RateProvider | null;
+  /**
+   * Les appareils révoqués (V2, lot B5). Index dérivé du journal — par défaut
+   * en mémoire, ce qui suffit aux tests mais **ne survit pas à un redémarrage** :
+   * `server.ts` passe l'adaptateur Postgres.
+   */
+  readonly deviceRevocationStore?: DeviceRevocationStore;
 }
 
 const MAX_EVENTS_PER_BATCH = 500;
@@ -51,12 +93,35 @@ const createGroupSchema = z.object({
   name: z.string().min(1),
   currency: z.string().length(3),
   founderName: z.string().min(1),
+  /** Étiquette de type (coloc, vacances…). Purement descriptive. */
+  kind: z.string().min(1).max(40).optional(),
+  /**
+   * Les autres membres, nommés dès la création. Ils n'ont ni compte ni
+   * appareil : ce sont des places dans le groupe, qu'une invitation reliera
+   * plus tard à un téléphone — ou jamais.
+   */
+  memberNames: z.array(z.string().min(1).max(80)).max(30).optional(),
 });
 const checkoutBodySchema = z.object({
   plan: z.enum(['monthly', 'yearly', 'lifetime']) satisfies z.ZodType<PricingPlan>,
   successUrl: z.string().url(),
   cancelUrl: z.string().url(),
 });
+const emailBodySchema = z.object({ email: z.string().email().max(254) });
+const ibanBodySchema = z.object({ iban: z.string().min(15).max(42) });
+// Le rôle porté par un lien d'invitation (V2, lot B5). Facultatif : un lien
+// sans rôle laisse le nouveau venu au rôle par défaut, comme avant ce lot.
+const inviteBodySchema = z.object({ role: z.enum(['admin', 'contributor', 'reader']).optional() });
+
+/**
+ * Le jeton d'un lien de consultation. 256 bits d'aléa : il ouvre les données
+ * d'un groupe en lecture, il ne doit donc pas pouvoir se deviner, et il n'a
+ * aucune raison d'être court — personne ne le tape à la main, il est cliqué
+ * depuis un email.
+ */
+function issueRecapToken(): string {
+  return randomBytes(32).toString('base64url');
+}
 
 async function loadGroupProjections(eventStore: EventStore, groupId: string) {
   const stored = await eventStore.listAll(groupId);
@@ -76,6 +141,13 @@ export function createApp({
   subscriptionStore,
   paymentProvider,
   deviceTokenSecret,
+  memberEmailStore = new InMemoryMemberEmailStore(),
+  memberIbanStore = new InMemoryMemberIbanStore(),
+  ibanEncryptionKey = null,
+  emailProvider = null,
+  publicAppUrl = '',
+  rateProvider = null,
+  deviceRevocationStore = new InMemoryDeviceRevocationStore(),
 }: AppDeps) {
   const app = new Hono<{ Variables: AuthVariables }>();
 
@@ -84,7 +156,18 @@ export function createApp({
     return c.json({ error: 'internal_error', message: 'Une erreur interne est survenue.' }, 500);
   });
 
-  app.use('/v1/groups/:id/*', deviceAuth(deviceTokenSecret));
+  // No cookies are ever used (auth is a bearer device token the client
+  // attaches itself), so there's no CSRF surface to protect by restricting
+  // origin — real security is the token, not where the request came from.
+  // Same-origin deployment (see infra/Caddyfile) never even hits this path;
+  // it only matters for local dev, where the web app and API run on
+  // different ports.
+  app.use('*', cors());
+
+  app.use(
+    '/v1/groups/:id/*',
+    deviceAuth(deviceTokenSecret, (deviceId) => deviceRevocationStore.isRevoked(deviceId)),
+  );
 
   // Public: a device token scoped to the group can't exist before the group
   // does. "Un seul membre doit pouvoir faire fonctionner le groupe" (section
@@ -103,20 +186,22 @@ export function createApp({
     const memberId = randomUUID();
     const deviceId = randomUUID();
     const clientTs = new Date().toISOString();
-    const { name, currency, founderName } = parsedBody.data;
+    const { name, currency, founderName, kind, memberNames } = parsedBody.data;
 
     const events: WireEvent[] = [
       {
         id: generateEventId(),
         type: 'group.created',
         clientTs,
-        payload: { v: 1, groupId, name, currency },
+        payload: { v: 1, groupId, name, currency, ...(kind ? { kind } : {}) },
       },
       {
         id: generateEventId(),
         type: 'member.added',
         clientTs,
-        payload: { v: 1, memberId, name: founderName },
+        // Le fondateur entre le jour où le groupe naît — c'est très exactement
+        // la valeur par défaut que demande la V1.1 (§ 2) pour `effective_date`.
+        payload: { v: 1, memberId, name: founderName, effectiveDate: clientTs.slice(0, 10) },
       },
       {
         id: generateEventId(),
@@ -124,11 +209,104 @@ export function createApp({
         clientTs,
         payload: { v: 1, deviceId, memberId },
       },
+      // Les autres membres nommés à la création. Ils entrent le même jour que
+      // le groupe, comme le fondateur : c'est la valeur par défaut que demande
+      // la V1.1 (§ 2), et elle est exacte ici.
+      ...(memberNames ?? []).map(
+        (memberName): WireEvent => ({
+          id: generateEventId(),
+          type: 'member.added',
+          clientTs,
+          payload: {
+            v: 1,
+            memberId: randomUUID(),
+            name: memberName,
+            effectiveDate: clientTs.slice(0, 10),
+          },
+        }),
+      ),
     ];
     await eventStore.append(groupId, events, { deviceId });
 
     const deviceToken = await signDeviceToken({ sub: deviceId, groupId, memberId }, deviceTokenSecret);
     return c.json({ groupId, memberId, deviceId, deviceToken });
+  });
+
+  /**
+   * Les taux de référence d'un jour donné (V2, lot B2).
+   *
+   * Publique et sans jeton : elle ne dit rien d'un groupe ni de personne, elle
+   * recopie une publication de la Banque centrale européenne. L'exposer ici
+   * plutôt que de laisser le navigateur appeler la BCE évite un appel
+   * inter-origines que la BCE n'autorise pas, et mutualise le cache entre tous
+   * les clients.
+   *
+   * Répond 503 quand aucun taux n'est disponible — source absente, injoignable,
+   * ou date antérieure à l'historique publié. Ce n'est pas une panne : l'écran
+   * bascule sur la saisie manuelle, qui de toute façon prime.
+   */
+  app.get('/v1/rates', async (c) => {
+    const date = c.req.query('date') ?? new Date().toISOString().slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      return c.json({ error: 'invalid_query', message: 'Date attendue au format AAAA-MM-JJ.' }, 400);
+    }
+
+    const table = rateProvider ? await rateProvider.ratesOn(date) : null;
+    if (!table) {
+      return c.json(
+        {
+          error: 'rate_unavailable',
+          message: 'Aucun taux de référence disponible pour cette date. Saisissez-le à la main.',
+        },
+        503,
+      );
+    }
+
+    return c.json({
+      base: table.base,
+      asOf: table.asOf,
+      rates: Object.fromEntries(table.rates),
+    });
+  });
+
+  // Publiques, authentifiées par le seul jeton du lien : elles servent
+  // quelqu'un qui n'a ni compte, ni application, ni jeton d'appareil. Elles
+  // vivent donc hors du préfixe protégé par `deviceAuth`.
+  app.get('/v1/recap/:token', async (c) => {
+    const record = await memberEmailStore.findByToken(c.req.param('token'));
+    if (!record) {
+      return c.json({ error: 'link_not_found', message: 'Ce lien n’est plus valide.' }, 404);
+    }
+
+    const month = c.req.query('mois') ?? new Date().toISOString().slice(0, 7);
+    const stored = await eventStore.listAll(record.groupId);
+    const events = stored.map(toDomainEvent);
+    const projections = computeProjections(events);
+    const group = [...projections.groups.values()][0];
+    const recap = computeMonthlyRecap(projections, computeBalances(events), record.memberId, month);
+    if (!group || !recap) {
+      return c.json({ error: 'link_not_found', message: 'Ce lien n’est plus valide.' }, 404);
+    }
+
+    // Strictement en lecture, et strictement ce membre-là : le jeton n'ouvre
+    // jamais le groupe entier ni la moindre écriture.
+    return c.json({
+      groupName: group.name,
+      currency: group.currency,
+      email: record.email,
+      recap,
+    });
+  });
+
+  // « Désinscription en un clic, obligatoire » (V1.1, lot C). Aucune
+  // confirmation, aucun formulaire, aucune question : un clic et c'est fini.
+  app.post('/v1/recap/:token/unsubscribe', async (c) => {
+    const record = await memberEmailStore.findByToken(c.req.param('token'));
+    // Toujours 204, même pour un jeton inconnu : se désinscrire deux fois ne
+    // doit pas ressembler à une erreur, et la réponse ne doit pas révéler
+    // si un jeton existe.
+    if (record) await memberEmailStore.remove(record.groupId, record.memberId);
+    return c.body(null, 204);
   });
 
   app.post('/v1/groups/:id/events', async (c) => {
@@ -156,8 +334,34 @@ export function createApp({
       );
     }
 
+    // Le contrôle des rôles (V2, lot B5) passe **avant** celui de
+    // l'abonnement : « vous n'avez pas le droit » est une meilleure réponse que
+    // « c'est une fonction payante » à quelqu'un qui n'aurait de toute façon
+    // pas eu ce droit. Le journal est déjà lu pour le verrou de période.
+    const denial = findRoleDenial(
+      parsedBody.data.events,
+      [...computeProjections(existing.map(toDomainEvent)).members.values()],
+      c.get('device').memberId,
+    );
+    if (denial) {
+      return c.json(
+        { error: 'forbidden_role', message: denial.reason, eventId: denial.event.id },
+        403,
+      );
+    }
+
     const subscriptionRecord = await subscriptionStore.find(groupId);
-    const gated = findGatedIncomingEvent(parsedBody.data.events, toSubscription(subscriptionRecord), new Date());
+    // Le seuil du forfait gratuit porte sur les prêts **actifs** : on les
+    // compte depuis le journal déjà lu pour le verrou de période.
+    const activeLoans = [...computeLoans(existing.map(toDomainEvent)).values()].filter(
+      isLoanActive,
+    ).length;
+    const gated = findGatedIncomingEvent(
+      parsedBody.data.events,
+      toSubscription(subscriptionRecord),
+      new Date(),
+      activeLoans,
+    );
     if (gated) {
       return c.json(
         { error: 'feature_locked', message: gated.lock.reason, eventId: gated.event.id },
@@ -169,7 +373,142 @@ export function createApp({
     const results = await eventStore.append(groupId, parsedBody.data.events, {
       deviceId: device.sub,
     });
+
+    // L'index de révocation se met à jour **après** l'écriture du journal, qui
+    // reste la source de vérité (V2, lot B5). Dans l'autre ordre, un échec
+    // d'écriture laisserait un appareil révoqué sans que rien ne l'explique.
+    // Attendu, et non lancé en arrière-plan : un appareil qu'on croit révoqué
+    // doit l'être avant que la réponse ne parte.
+    for (const event of parsedBody.data.events) {
+      if (event.type === 'device.revoked') {
+        await deviceRevocationStore.revoke(groupId, event.payload.deviceId);
+      }
+    }
+
+    // « Email mensuel à la clôture » (V1.1, lot C). Volontairement après
+    // l'écriture, et sans attendre l'envoi pour répondre : personne ne doit
+    // patienter derrière un serveur de mail pour voir sa clôture prise en
+    // compte, et un envoi qui échoue ne doit pas faire croire que la clôture a
+    // échoué.
+    for (const event of parsedBody.data.events) {
+      if (event.type !== 'period.closed') continue;
+      void sendClosureRecaps(
+        { eventStore, memberEmailStore, emailProvider, publicAppUrl },
+        groupId,
+        event.payload.periodId,
+      ).catch(captureError);
+    }
+
     return c.json({ results });
+  });
+
+  // --- Récapitulatif par email (V1.1, lot C) ---------------------------
+
+  app.put('/v1/groups/:id/members/:memberId/email', async (c) => {
+    const groupId = c.req.param('id');
+    const memberId = c.req.param('memberId');
+
+    const body: unknown = await c.req.json().catch(() => null);
+    const parsed = emailBodySchema.safeParse(body);
+    if (!parsed.success) {
+      return c.json({ error: 'invalid_body', message: 'Adresse email invalide.' }, 400);
+    }
+
+    const projections = await loadGroupProjections(eventStore, groupId);
+    if (!projections.members.has(memberId)) {
+      return c.json({ error: 'member_not_found', message: 'Ce membre n’existe pas.' }, 404);
+    }
+
+    // Le jeton est régénéré à chaque changement d’adresse : un lien envoyé à
+    // l’ancienne adresse cesse aussitôt d’ouvrir quoi que ce soit.
+    const existing = await memberEmailStore.find(groupId, memberId);
+    await memberEmailStore.upsert({
+      groupId,
+      memberId,
+      email: parsed.data.email,
+      token: existing && existing.email === parsed.data.email ? existing.token : issueRecapToken(),
+      createdAt: existing?.createdAt ?? new Date().toISOString(),
+    });
+
+    return c.body(null, 204);
+  });
+
+  app.delete('/v1/groups/:id/members/:memberId/email', async (c) => {
+    await memberEmailStore.remove(c.req.param('id'), c.req.param('memberId'));
+    return c.body(null, 204);
+  });
+
+  app.get('/v1/groups/:id/members/:memberId/email', async (c) => {
+    const record = await memberEmailStore.find(c.req.param('id'), c.req.param('memberId'));
+    return c.json({ email: record?.email ?? null });
+  });
+
+  // --- IBAN synchronisé, chiffré au repos (V1.1, lot A) ----------------
+
+  app.put('/v1/groups/:id/members/:memberId/iban', async (c) => {
+    if (!ibanEncryptionKey) {
+      // Sans clé, on refuse plutôt que d'écrire une coordonnée bancaire en
+      // clair. Le mode « local à l'appareil » reste disponible côté client.
+      return c.json(
+        { error: 'encryption_not_configured', message: 'Le stockage partagé d’IBAN n’est pas disponible.' },
+        501,
+      );
+    }
+
+    const groupId = c.req.param('id');
+    const memberId = c.req.param('memberId');
+
+    const parsed = ibanBodySchema.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) {
+      return c.json({ error: 'invalid_body', message: 'IBAN invalide.' }, 400);
+    }
+
+    const iban = normalizeIban(parsed.data.iban);
+    // La clé de contrôle est vérifiée **avant** de chiffrer : un IBAN faux
+    // chiffré reste un IBAN faux, et enverrait de l’argent ailleurs.
+    if (!isValidIban(iban)) {
+      return c.json({ error: 'invalid_iban', message: 'Cet IBAN n’est pas valide.' }, 400);
+    }
+
+    const projections = await loadGroupProjections(eventStore, groupId);
+    if (!projections.members.has(memberId)) {
+      return c.json({ error: 'member_not_found', message: 'Ce membre n’existe pas.' }, 404);
+    }
+
+    const existing = await memberIbanStore.find(groupId, memberId);
+    await memberIbanStore.upsert({
+      groupId,
+      memberId,
+      sealedIban: seal(iban, ibanEncryptionKey),
+      createdAt: existing?.createdAt ?? new Date().toISOString(),
+    });
+    return c.body(null, 204);
+  });
+
+  app.get('/v1/groups/:id/members/:memberId/iban', async (c) => {
+    const record = await memberIbanStore.find(c.req.param('id'), c.req.param('memberId'));
+    if (!record) return c.json({ iban: null });
+    if (!ibanEncryptionKey) {
+      return c.json(
+        { error: 'encryption_not_configured', message: 'Impossible de lire cet IBAN.' },
+        501,
+      );
+    }
+
+    try {
+      return c.json({ iban: open(record.sealedIban, ibanEncryptionKey) });
+    } catch (err) {
+      // Donnée altérée ou clé changée : on ne rend jamais un IBAN douteux.
+      if (err instanceof SecretBoxError) {
+        return c.json({ error: 'iban_unreadable', message: 'Cet IBAN est illisible et doit être ressaisi.' }, 409);
+      }
+      throw err;
+    }
+  });
+
+  app.delete('/v1/groups/:id/members/:memberId/iban', async (c) => {
+    await memberIbanStore.remove(c.req.param('id'), c.req.param('memberId'));
+    return c.body(null, 204);
   });
 
   app.get('/v1/groups/:id/events', async (c) => {
@@ -197,11 +536,33 @@ export function createApp({
   app.post('/v1/groups/:id/invites', async (c) => {
     const groupId = c.req.param('id');
 
+    // Créer une invitation est un geste d'administrateur : il fait entrer
+    // quelqu'un dans le groupe, au même titre que `member.added`.
+    const projections = await loadGroupProjections(eventStore, groupId);
+    const actor = actorOrDefault([...projections.members.values()], c.get('device').memberId);
+    if (!memberCan(actor, 'manage_members')) {
+      return c.json(
+        { error: 'forbidden_role', message: permissionDenialReason('manage_members') },
+        403,
+      );
+    }
+
+    const body: unknown = await c.req.json().catch(() => null);
+    const parsedBody = inviteBodySchema.safeParse(body ?? {});
+    if (!parsedBody.success) {
+      return c.json({ error: 'invalid_body', message: 'Rôle invalide.' }, 400);
+    }
+
     const { token, tokenHash } = issueInviteToken();
     const expiresAt = new Date(Date.now() + INVITE_TTL_MS).toISOString();
-    await inviteStore.create({ tokenHash, groupId, expiresAt });
+    await inviteStore.create({
+      tokenHash,
+      groupId,
+      expiresAt,
+      ...(parsedBody.data.role ? { role: parsedBody.data.role } : {}),
+    });
 
-    return c.json({ token, expiresAt });
+    return c.json({ token, expiresAt, role: parsedBody.data.role ?? null });
   });
 
   app.delete('/v1/groups/:id/invites/:token', async (c) => {
@@ -259,13 +620,34 @@ export function createApp({
     }
 
     const deviceId = randomUUID();
-    const linkEvent: WireEvent = {
-      id: generateEventId(),
-      type: 'device.linked',
-      clientTs: new Date().toISOString(),
-      payload: { v: 1, deviceId, memberId: member.memberId },
-    };
-    await eventStore.append(invite.groupId, [linkEvent], { deviceId });
+    const clientTs = new Date().toISOString();
+    const events: WireEvent[] = [
+      {
+        id: generateEventId(),
+        type: 'device.linked',
+        clientTs,
+        payload: { v: 1, deviceId, memberId: member.memberId },
+      },
+    ];
+
+    // Le rôle porté par le lien (V2, lot B5) est appliqué **au moment où l'on
+    // entre**, et pas laissé à régler après coup : sinon il existe une fenêtre
+    // pendant laquelle le nouveau venu a tous les droits et où personne n'a
+    // encore pensé à les lui retirer.
+    //
+    // On ne l'applique pas à quelqu'un qui a déjà un rôle : un lien de
+    // rattachement d'un second appareil ne doit pas rétrograder un
+    // administrateur qui rejoint depuis sa tablette.
+    if (invite.role && member.role === undefined) {
+      events.push({
+        id: generateEventId(),
+        type: 'member.role_set',
+        clientTs,
+        payload: { v: 1, memberId: member.memberId, role: invite.role },
+      });
+    }
+
+    await eventStore.append(invite.groupId, events, { deviceId });
 
     const deviceToken = await signDeviceToken(
       { sub: deviceId, groupId: invite.groupId, memberId: member.memberId },
@@ -320,9 +702,27 @@ export function createApp({
 
     const projections = await loadGroupProjections(eventStore, groupId);
     const attachment = projections.attachments.get(attachmentId);
-    if (!attachment) return c.json({ error: 'attachment_not_found', message: 'Justificatif introuvable.' }, 404);
 
-    const file = await storage.get(attachment.storageKey);
+    /**
+     * Le justificatif se lit dès qu'il est **stocké**, sans attendre que
+     * l'événement `attachment.added` ait fait l'aller-retour de
+     * synchronisation.
+     *
+     * C'est ce couplage qui cassait l'affichage : le client téléverse, met
+     * l'événement dans sa file d'attente locale, puis demande aussitôt
+     * l'image — que le serveur refusait en 404 parce que son journal ne
+     * connaissait pas encore l'identifiant. La vignette restait vide, pour
+     * de bon, tant qu'aucune synchronisation n'était déclenchée depuis un
+     * autre écran.
+     *
+     * Le repli reste sûr : la route est déjà derrière `deviceAuth` du groupe,
+     * et la clé de stockage est préfixée par `groupId` — on ne peut donc pas
+     * lire le fichier d'un autre groupe. Un justificatif supprimé n'a plus
+     * d'octets en magasin et repart bien en 404.
+     */
+    const storageKey = attachment?.storageKey ?? `${groupId}/${attachmentId}.webp`;
+
+    const file = await storage.get(storageKey);
     if (!file) return c.json({ error: 'attachment_not_found', message: 'Justificatif introuvable.' }, 404);
 
     // Uint8Array's type param is technically ArrayBufferLike (which includes
@@ -369,6 +769,14 @@ export function createApp({
     }
     await subscriptionStore.delete(groupId);
     await inviteStore.revokeAllForGroup(groupId);
+    // Les adresses email partent avec le reste : la suppression est réelle
+    // (section 10), et une adresse survivant à son groupe serait précisément la
+    // donnée orpheline que le RGPD interdit de garder.
+    await memberEmailStore.removeAllForGroup(groupId);
+    await memberIbanStore.removeAllForGroup(groupId);
+    // Plus de groupe, plus de jetons à révoquer : la liste n'aurait plus rien
+    // à garder, et elle est de toute façon reconstructible depuis le journal.
+    await deviceRevocationStore.removeAllForGroup(groupId);
     await eventStore.deleteGroup(groupId);
 
     return c.body(null, 204);

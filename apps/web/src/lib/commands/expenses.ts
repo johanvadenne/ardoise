@@ -1,8 +1,11 @@
 import {
+  assertPayersCoverAmount,
   computeSplit,
   generateEventId,
+  generateId,
   money,
   sharesToJSON,
+  type ForeignAmount,
   type MemberId,
   type SplitInput,
   type WireEvent,
@@ -15,12 +18,25 @@ export interface CreateExpenseInput {
   readonly label: string;
   /** `YYYY-MM-DD` */
   readonly date: string;
-  readonly payerId: MemberId;
+  /**
+   * Les avances : qui a sorti combien (V1.2, lot A). La somme doit valoir
+   * exactement `amountCents` — le formulaire le contrôle, le serveur le
+   * revérifie, et `buildExpensePayload` refuse d'écrire sinon.
+   */
+  readonly payers: ReadonlyMap<MemberId, number>;
   readonly amountCents: number;
   readonly split: SplitInput;
   readonly category?: string;
   /** Set when this expense confirms a variable-amount recurring template for the month. */
   readonly recurringId?: string;
+  /**
+   * Ce qui a réellement été payé, quand ce n'était pas dans la devise du groupe
+   * (V2, lot B2). `amountCents` est alors **déjà converti** : la conversion a
+   * lieu dans le formulaire, une fois, et ce champ n'en garde que la trace.
+   *
+   * Sa présence est ce qui fait passer l'événement en v3.
+   */
+  readonly original?: ForeignAmount;
 }
 
 export interface UpdateExpenseInput extends CreateExpenseInput {
@@ -36,17 +52,35 @@ function buildExpensePayload(input: CreateExpenseInput & { expenseId: string }) 
   const total = money(input.amountCents);
   const shares = computeSplit(total, input.split);
 
-  return {
-    v: 1 as const,
+  const payers = new Map([...input.payers].map(([id, cents]) => [id, money(cents)]));
+  // Dernier rempart avant l'écriture dans un journal qu'on ne réécrit jamais :
+  // des avances qui ne totalisent pas le montant créeraient de l'argent à
+  // partir de rien, et la somme des soldes cesserait de valoir zéro.
+  assertPayersCoverAmount(payers, total);
+
+  const common = {
     expenseId: input.expenseId,
     label: input.label,
     date: input.date,
-    payerId: input.payerId,
+    payers: sharesToJSON(payers),
     amount: input.amountCents,
     shares: sharesToJSON(shares),
     ...(input.category ? { category: input.category } : {}),
     ...(input.recurringId ? { recurringId: input.recurringId } : {}),
   };
+
+  // Une dépense en devise étrangère s'écrit en v3, et **elle seule** : on ne
+  // fabrique pas une provenance là où il n'y a rien à raconter. Les montants
+  // sont identiques dans les deux cas — déjà dans la devise du groupe — donc
+  // les soldes ne dépendent en rien de la version choisie ici.
+  if (input.original) {
+    return { v: 3 as const, ...common, original: input.original };
+  }
+
+  // On écrit sinon toujours en v2, y compris pour un payeur unique : un
+  // seul chemin d'écriture, donc un seul chemin à tester. Les événements v1
+  // déjà en base continuent de se rejouer exactement comme avant.
+  return { v: 2 as const, ...common };
 }
 
 /** Enqueues the event locally and replays immediately — "écriture locale immédiate". */
@@ -56,7 +90,7 @@ async function enqueueAndRefresh(groupId: string, event: WireEvent): Promise<voi
 }
 
 export async function createExpense(input: CreateExpenseInput): Promise<string> {
-  const expenseId = crypto.randomUUID();
+  const expenseId = generateId();
 
   const event: WireEvent = {
     id: generateEventId(),

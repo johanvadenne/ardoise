@@ -23,7 +23,7 @@ describe('replayGroup', () => {
     });
 
     const json = await replayGroup(groupId);
-    expect(json.members).toEqual([{ memberId: 'm1', name: 'Alice', removed: false }]);
+    expect(json.members).toMatchObject([{ memberId: 'm1', name: 'Alice', removed: false }]);
 
     const cached = await loadCachedProjections(groupId);
     expect(cached).toEqual(json);
@@ -56,7 +56,7 @@ describe('replayGroup', () => {
     ]);
 
     const json = await replayGroup('g1');
-    expect(json.members).toEqual([{ memberId: 'm1', name: 'Alice', removed: false }]);
+    expect(json.members).toMatchObject([{ memberId: 'm1', name: 'Alice', removed: false }]);
   });
 
   it('records the highest seq replayed, for the sync cursor to build on', async () => {
@@ -98,7 +98,7 @@ describe('replayGroup', () => {
     });
 
     const json = await replayGroup(groupId);
-    expect(json.members).toEqual([{ memberId: 'm1', name: 'Alice', removed: false }]);
+    expect(json.members).toMatchObject([{ memberId: 'm1', name: 'Alice', removed: false }]);
   });
 
   it('orders pending outbox events after every synced event', async () => {
@@ -121,7 +121,7 @@ describe('replayGroup', () => {
     });
 
     const json = await replayGroup(groupId);
-    expect(json.members).toEqual([{ memberId: 'm1', name: 'Alicia', removed: false }]);
+    expect(json.members).toMatchObject([{ memberId: 'm1', name: 'Alicia', removed: false }]);
   });
 
   it('does not let a pending event bump the cached (synced) seq', async () => {

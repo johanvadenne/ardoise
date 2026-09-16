@@ -77,7 +77,17 @@ describe('POST /v1/groups', () => {
 
     const { projections } = await snapshotRes.json();
     expect(projections.groups).toEqual([{ groupId, name: 'La Coloc', currency: 'EUR' }]);
-    expect(projections.members).toEqual([{ memberId, name: 'Alice', removed: false }]);
+    // Le fondateur entre le jour où le groupe naît (V1.1 § 2 : `effective_date`
+    // vaut par défaut la date de création du groupe).
+    expect(projections.members).toMatchObject([
+      {
+        memberId,
+        name: 'Alice',
+        removed: false,
+        joinedOn: new Date().toISOString().slice(0, 10),
+        leftOn: null,
+      },
+    ]);
   });
 
   it('produces a distinct group each time it is called', async () => {

@@ -84,7 +84,9 @@ describe('invites', () => {
     const body = await res.json();
     expect(body.groupId).toBe(groupId);
     expect(body.groupName).toBe('La Coloc');
-    expect(body.members).toEqual([{ memberId, name: 'Alice', removed: false }]);
+    expect(body.members).toMatchObject([
+      { memberId, name: 'Alice', removed: false },
+    ]);
   });
 
   it('404s a preview for an unknown token', async () => {
@@ -105,7 +107,7 @@ describe('invites', () => {
 
     const res = await app.request(`/v1/invites/${token}`);
     const body = await res.json();
-    expect(body.members).toEqual([]);
+    expect(body.members).toMatchObject([]);
   });
 
   it('redeems an invite into a device token scoped to the chosen member', async () => {

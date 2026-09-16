@@ -1,4 +1,4 @@
-import type { Subscription, SubscriptionStatus } from '@zero/core';
+import { isEntitled, type Subscription, type SubscriptionStatus } from '@zero/core';
 import { db } from './db.js';
 
 const KNOWN_STATUSES: readonly SubscriptionStatus[] = [
@@ -29,4 +29,16 @@ export async function getCachedSubscription(groupId: string): Promise<Subscripti
     return { status: 'none', currentPeriodEnd: null };
   }
   return { status: cached.status, currentPeriodEnd: cached.currentPeriodEnd };
+}
+
+/**
+ * Le groupe a-t-il un abonnement en cours ?
+ *
+ * Sert uniquement à décider d'un affichage — faut-il signaler qu'une
+ * fonctionnalité est payante ? Une fois l'abonnement pris, le repère n'a plus
+ * rien à apprendre à personne et disparaît. La vraie garde reste celle du
+ * serveur, jamais celle-ci.
+ */
+export async function isGroupEntitled(groupId: string): Promise<boolean> {
+  return isEntitled(await getCachedSubscription(groupId), new Date());
 }

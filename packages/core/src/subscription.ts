@@ -124,3 +124,28 @@ export function isRenewalReminderDue(
   const daysUntilRenewal = toUtcDayNumber(currentPeriodEnd) - toUtcDayNumber(now.toISOString());
   return daysUntilRenewal === daysBefore;
 }
+
+/** Au-delà de ce nombre de prêts actifs, le groupe doit être abonné (V1.2, lot C). */
+export const FREE_ACTIVE_LOANS = 3;
+
+/**
+ * Créer un prêt de plus est-il verrouillé ?
+ *
+ * « Gratuit jusqu'à 3 prêts actifs par groupe, payant au-delà » : le dépannage
+ * occasionnel reste libre, le suivi régulier relève de l'usage continu. Comme
+ * partout ailleurs, **seule la création est verrouillée** — un prêt déjà
+ * enregistré reste remboursable, modifiable et annulable même sans abonnement.
+ * On ne piège jamais les données déjà là.
+ */
+export function gateLoans(
+  subscription: Subscription,
+  activeLoanCount: number,
+  now: Date,
+): FeatureLock {
+  if (activeLoanCount < FREE_ACTIVE_LOANS) return { locked: false };
+  if (isEntitled(subscription, now)) return { locked: false };
+  return {
+    locked: true,
+    reason: `Les groupes gratuits suivent jusqu'à ${FREE_ACTIVE_LOANS} prêts en cours. Soldez-en un, ou passez à l'abonnement pour en suivre autant que vous voulez.`,
+  };
+}

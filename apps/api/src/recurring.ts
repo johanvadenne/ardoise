@@ -27,7 +27,13 @@ export async function generateDueRecurringExpenses(
   for (const groupId of await eventStore.listGroupIds()) {
     const stored = await eventStore.listAll(groupId);
     const projections = computeProjections(stored.map(toDomainEvent));
-    const due = computeDueRecurringGenerations(projections.recurringExpenses.values(), dayOfMonth);
+    // Le prorata des jours de présence (V1.1, lot B) s'applique ici, à la
+    // génération : c'est le seul endroit qui connaît à la fois le modèle, le
+    // mois concerné et les dates d'entrée/sortie de chacun.
+    const due = computeDueRecurringGenerations(projections.recurringExpenses.values(), dayOfMonth, {
+      members: [...projections.members.values()],
+      month: yearMonth,
+    });
 
     for (const generation of due) {
       const event: WireEvent = {

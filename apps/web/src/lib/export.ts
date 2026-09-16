@@ -1,4 +1,6 @@
-import type { SerializedProjections } from '@zero/core';
+import { remainingOn, type LoanProjection, type SerializedProjections } from '@zero/core';
+import { categoryLabel } from './categories.js';
+import { describePayers } from './format.js';
 
 function csvField(value: string): string {
   return /[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
@@ -19,6 +21,8 @@ function formatAmount(cents: number): string {
 export function projectionsToCsv(
   projections: SerializedProjections,
   memberNameById: ReadonlyMap<string, string>,
+  /** Les prêts, sur leur propre section : ce ne sont pas des dépenses. */
+  loans: readonly LoanProjection[] = [],
 ): string {
   const name = (memberId: string) => memberNameById.get(memberId) ?? memberId;
   const rows = [csvRow(['Type', 'Date', 'Libellé', 'Montant', 'De', 'Vers', 'Catégorie'])];
@@ -30,9 +34,12 @@ export function projectionsToCsv(
         expense.date,
         expense.label,
         formatAmount(expense.amount),
-        name(expense.payerId),
+        describePayers(expense.payers, memberNameById),
         '',
-        expense.category ?? '',
+        // Le libellé lisible, pas l'identifiant stocké : un tableur doit
+        // afficher « Courses », pas « courses ». Sans émoji — une feuille de
+        // calcul se trie et se filtre, elle ne se scanne pas du regard.
+        categoryLabel(expense.category),
       ]),
     );
   }
@@ -47,6 +54,24 @@ export function projectionsToCsv(
         name(settlement.fromMemberId),
         name(settlement.toMemberId),
         '',
+      ]),
+    );
+  }
+
+  // Les prêts figurent dans l'export, mais **sur leur propre section** : les
+  // mêler aux dépenses reproduirait dans un tableur exactement la confusion que
+  // le produit évite à l'écran.
+  for (const loan of loans) {
+    if (loan.cancelled) continue;
+    rows.push(
+      csvRow([
+        'Prêt',
+        loan.date,
+        loan.note ?? '',
+        formatAmount(loan.amount),
+        name(loan.lenderId),
+        name(loan.borrowerId),
+        `Reste ${formatAmount(remainingOn(loan))}`,
       ]),
     );
   }

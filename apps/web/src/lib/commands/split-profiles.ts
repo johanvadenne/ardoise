@@ -1,4 +1,5 @@
-import { generateEventId, splitInputToJSON, type SplitInput, type WireEvent } from '@zero/core';
+import { generateEventId,
+  generateId, splitInputToJSON, type SplitInput, type WireEvent } from '@zero/core';
 import { enqueueEvent } from '../sync.js';
 import { replayGroup } from '../replay.js';
 
@@ -12,7 +13,7 @@ export async function createSplitProfile(
   name: string,
   definition: SplitInput,
 ): Promise<string> {
-  const profileId = crypto.randomUUID();
+  const profileId = generateId();
   await enqueueAndRefresh(groupId, {
     id: generateEventId(),
     type: 'split_profile.created',

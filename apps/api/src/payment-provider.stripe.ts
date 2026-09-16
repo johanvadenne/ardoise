@@ -14,6 +14,24 @@ export interface StripeConfig {
   readonly priceIds: Readonly<Record<PricingPlan, string>>;
 }
 
+/**
+ * La fin de la période payée d'un abonnement.
+ *
+ * Stripe l'a déplacée de l'abonnement vers ses **lignes** : `current_period_end`
+ * n'existe plus sur `Subscription`, il vit désormais sur chaque
+ * `SubscriptionItem`, puisqu'un abonnement peut mêler des lignes aux cycles
+ * différents. Les nôtres n'en ont qu'une — un forfait, un cycle —, donc la
+ * première ligne fait foi.
+ *
+ * Renvoie `null` plutôt que de fabriquer une date si l'abonnement n'a aucune
+ * ligne : `isEntitled` traite un `currentPeriodEnd` nul comme « pas de fin
+ * connue », ce qui est exactement la vérité dans ce cas.
+ */
+function periodEndOf(subscription: Stripe.Subscription): string | null {
+  const seconds = subscription.items.data[0]?.current_period_end;
+  return seconds === undefined ? null : new Date(seconds * 1000).toISOString();
+}
+
 function toSubscriptionStatus(status: Stripe.Subscription.Status): SubscriptionStatus {
   switch (status) {
     case 'active':
@@ -29,6 +47,18 @@ function toSubscriptionStatus(status: Stripe.Subscription.Status): SubscriptionS
     case 'canceled':
     case 'incomplete_expired':
       return 'canceled';
+    default:
+      /**
+       * Stripe a ouvert son union de statuts (`OtherString`) : de nouvelles
+       * valeurs apparaîtront sans que ce code soit recompilé. Un statut inconnu
+       * est donc traité comme `'unpaid'` — **fermé par défaut**.
+       *
+       * Le choix n'est pas neutre : `'unpaid'` ne donne pas accès aux fonctions
+       * payantes, mais conserve la ligne d'abonnement, contrairement à
+       * `'canceled'` qui se lirait comme une résiliation. En cas de doute, on
+       * ne débloque rien et on ne détruit rien.
+       */
+      return 'unpaid';
   }
 }
 
@@ -135,7 +165,7 @@ export class StripePaymentProvider implements PaymentProvider {
       stripeCustomerId: session.customer,
       stripeSubscriptionId: subscription.id,
       plan,
-      currentPeriodEnd: new Date(subscription.current_period_end * 1000).toISOString(),
+      currentPeriodEnd: periodEndOf(subscription),
     };
   }
 
@@ -147,7 +177,7 @@ export class StripePaymentProvider implements PaymentProvider {
       groupId,
       stripeSubscriptionId: sub.id,
       status: toSubscriptionStatus(sub.status),
-      currentPeriodEnd: new Date(sub.current_period_end * 1000).toISOString(),
+      currentPeriodEnd: periodEndOf(sub),
     };
   }
 }

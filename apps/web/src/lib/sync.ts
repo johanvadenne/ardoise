@@ -1,8 +1,15 @@
 import Dexie from 'dexie';
-import type { SerializedProjections, WireEvent } from '@zero/core';
+import {
+  memberCan,
+  permissionDenialReason,
+  permissionForEventType,
+  type SerializedProjections,
+  type WireEvent,
+} from '@zero/core';
 import { db, type EventRow } from './db.js';
 import { purgeOldEvents } from './purge.js';
-import { replayGroup } from './replay.js';
+import { loadCachedProjections, replayGroup } from './replay.js';
+import { getSession } from './session.js';
 
 export interface AppendResult {
   readonly id: string;
@@ -92,9 +99,69 @@ export async function syncGroup(groupId: string, api: SyncApi): Promise<void> {
   await replayGroup(groupId);
 }
 
-/** Queues a locally-created event for the next sync cycle. Read model updates immediately. */
+/**
+ * Queues a locally-created event for the next sync cycle. Read model updates immediately.
+ *
+ * Le contrôle des rôles (V2, lot B5) a lieu **ici**, et nulle part ailleurs
+ * côté client : tout ce qui écrit passe par cette fonction. Le disséminer dans
+ * la vingtaine de modules de commandes aurait garanti d'en oublier un, et un
+ * oubli ne se voit pas — il produit une écriture locale qui part dans la file,
+ * s'affiche comme réussie, puis se fait refuser par le serveur en arrière-plan.
+ *
+ * C'est du confort d'interface, pas de la sécurité : la décision qui fait
+ * autorité est celle de l'API, qui relit la même table depuis `@zero/core`.
+ */
 export async function enqueueEvent(groupId: string, event: WireEvent): Promise<void> {
-  await db.outbox.put({ ...event, groupId });
+  await assertMayWrite(groupId, event.type);
+  await db.outbox.put({ ...toPlainEvent(event), groupId });
+}
+
+/**
+ * Remet l'événement à plat avant de l'écrire dans IndexedDB.
+ *
+ * Svelte 5 enveloppe tout `$state` dans un `Proxy`. Un écran qui relit une
+ * valeur de ses projections et la renvoie dans une commande transmet donc un
+ * proxy — et IndexedDB, qui clone structurellement ce qu'on lui donne, refuse
+ * net avec `DataCloneError`. Le symptôme est déroutant : masquer une catégorie
+ * marchait, la réafficher échouait, parce que la première écriture était un
+ * tableau littéral et la seconde un proxy relu depuis l'état.
+ *
+ * Le faire **ici** plutôt que dans chaque commande supprime la classe entière :
+ * tout ce qui écrit passe par cette fonction. Et c'est sans risque, parce qu'un
+ * `WireEvent` est par définition du JSON — c'est sa raison d'être.
+ */
+function toPlainEvent(event: WireEvent): WireEvent {
+  return JSON.parse(JSON.stringify(event)) as WireEvent;
+}
+
+export class PermissionError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'PermissionError';
+  }
+}
+
+async function assertMayWrite(groupId: string, type: string): Promise<void> {
+  const permission = permissionForEventType(type);
+  if (permission === null) return;
+
+  const session = getSession(groupId);
+  // Pas de session : on laisse passer. Le cas n'arrive que pendant la création
+  // d'un groupe, avant que l'appareil ne soit rattaché — et le serveur, lui,
+  // contrôlera de toute façon.
+  if (!session) return;
+
+  const projections = await loadCachedProjections(groupId);
+  if (!projections) return;
+
+  const me = projections.members.find((m) => m.memberId === session.memberId);
+  // Membre introuvable dans un cache peut-être en retard : on ne bloque pas sur
+  // une lecture locale incomplète, le serveur tranchera.
+  if (!me) return;
+
+  if (!memberCan(me, permission)) {
+    throw new PermissionError(permissionDenialReason(permission));
+  }
 }
 
 /** Carries the server's error code (e.g. `period_locked`, `quota_exceeded`) for callers that need to react to it, not just display it. */

@@ -4,21 +4,27 @@
 	import { goto } from '$app/navigation';
 	import {
 		computeBalances,
+		computeLoanBalances,
+		computeLoans,
 		computePendingRecurringConfirmations,
+		mergeBalances,
 		money,
 		sharesFromJSON,
 		simplifyDebts,
 		splitInputFromJSON,
+		type LoanProjection,
 		type Money,
 		type SerializedProjections,
 	} from '@zero/core';
 	import { PUBLIC_API_BASE_URL } from '$env/static/public';
 	import { startAutoSync } from '$lib/auto-sync.js';
-	import { createInvite, revokeInvite } from '$lib/api-client.js';
-	import { addMember, removeMember, renameMember } from '$lib/commands/members.js';
 	import { recordSettlement } from '$lib/commands/settlements.js';
+	import Modal from '$lib/components/Modal.svelte';
+	import SepaQr from '$lib/components/SepaQr.svelte';
+	import { resolveCategory } from '$lib/categories.js';
+	import { loadSharedIban } from '$lib/iban.js';
 	import { formatMoney } from '$lib/format.js';
-	import { loadCachedProjections, loadDomainEventsForBalances, replayGroup } from '$lib/replay.js';
+	import { loadProjections, loadDomainEventsForBalances, replayGroup } from '$lib/replay.js';
 	import { getSession, type GroupSession } from '$lib/session.js';
 	import { createHttpSyncApi, syncGroup, SyncError } from '$lib/sync.js';
 	import { captureError } from '$lib/sentry.js';
@@ -28,20 +34,41 @@
 	let session = $state<GroupSession | null>(null);
 	let projections = $state<SerializedProjections | null>(null);
 	let balances = $state<Map<string, Money>>(new Map());
+	let loans = $state<LoanProjection[]>([]);
 	let syncing = $state(false);
 	let syncError = $state<string | null>(null);
-	let inviteToken = $state<string | null>(null);
-	let inviteLink = $state<string | null>(null);
-	let creatingInvite = $state(false);
-	let revokingInvite = $state(false);
 
 	let settlementFrom = $state('');
 	let settlementTo = $state('');
 	let settlementAmount = $state('');
 	let recordingSettlement = $state(false);
+	// Le formulaire manuel ne s'ouvre qu'à la demande : dans la très grande
+	// majorité des cas, un remboursement suggéré suffit, en un bouton.
+	let showSettlementForm = $state(false);
+
+	// QR de virement : ouvert à la demande pour un seul bénéficiaire à la fois,
+	// et l'IBAN n'est demandé qu'à ce moment-là — pas au chargement de l'écran.
+	let qrFor = $state<string | null>(null);
+	let qrIban = $state<string | null>(null);
+	let qrLoading = $state(false);
+
+	async function toggleQr(memberId: string) {
+		if (qrFor === memberId) {
+			qrFor = null;
+			qrIban = null;
+			return;
+		}
+		qrFor = memberId;
+		qrIban = null;
+		qrLoading = true;
+		try {
+			qrIban = session ? await loadSharedIban(groupId, memberId, session.deviceToken) : null;
+		} finally {
+			qrLoading = false;
+		}
+	}
 
 	const currency = $derived(projections?.groups[0]?.currency ?? 'EUR');
-	const groupName = $derived(projections?.groups[0]?.name ?? session?.groupName ?? '');
 
 	// "Notification ... avant clôture" (Lot 2): a variable-amount recurring
 	// template whose day has passed with nothing confirming it yet.
@@ -55,6 +82,7 @@
 		const expenses = projections.expenses.map((e) => ({
 			...e,
 			amount: money(e.amount),
+			payers: sharesFromJSON(e.payers),
 			shares: sharesFromJSON(e.shares),
 		}));
 		const today = new Date().toISOString().slice(0, 10);
@@ -62,10 +90,48 @@
 	});
 	const activeMembers = $derived((projections?.members ?? []).filter((m) => !m.removed));
 	const memberNameById = $derived(new Map(activeMembers.map((m) => [m.memberId, m.name])));
-	const suggestedTransfers = $derived(simplifyDebts(balances));
+	// Le réglage du groupe décide si les prêts sont fondus dans le solde affiché
+	// (V1.2, lot C, règle 4). Désactivé par défaut : `balances` reste les seules
+	// charges, et un dépannage personnel ne vient pas s'y glisser.
+	const mergeLoans = $derived(projections?.groups[0]?.mergeLoansIntoBalance === true);
+	const shownBalances = $derived(
+		mergeLoans ? mergeBalances(balances, computeLoanBalances(loans)) : balances,
+	);
+	const suggestedTransfers = $derived(simplifyDebts(shownBalances));
+	const recentExpenses = $derived((projections?.expenses ?? []).slice(0, 5));
+	const expenseCount = $derived(projections?.expenses.length ?? 0);
+
+	// Le solde de la personne qui regarde l'écran. C'est la seule chose qu'elle
+	// vient vérifier : elle mérite d'être lisible d'un coup d'œil, pas noyée
+	// dans une liste où toutes les lignes ont le même poids.
+	const myBalance = $derived(session ? (shownBalances.get(session.memberId) ?? 0) : 0);
+
+	/**
+	 * Ce que j'ai sorti, ce que le groupe a dépensé, ce que je porte.
+	 *
+	 * Lus sur les dépenses et non sur les soldes, volontairement : un
+	 * remboursement déjà effectué change le solde mais ne change ni ce qu'on a
+	 * avancé, ni ce qu'on doit porter. Mélanger les deux donnerait des chiffres
+	 * qui bougent sans qu'aucune dépense n'ait eu lieu.
+	 */
+	const expensesForStats = $derived(projections?.expenses ?? []);
+	const groupTotal = $derived(expensesForStats.reduce((total, e) => total + e.amount, 0));
+	const myAdvanced = $derived(
+		session
+			? expensesForStats.reduce((total, e) => total + (e.payers[session!.memberId] ?? 0), 0)
+			: 0,
+	);
+	const myShare = $derived(
+		session
+			? expensesForStats.reduce((total, e) => total + (e.shares[session!.memberId] ?? 0), 0)
+			: 0,
+	);
+	const others = $derived(activeMembers.filter((m) => m.memberId !== session?.memberId));
 
 	async function refreshFromLocal() {
-		balances = computeBalances(await loadDomainEventsForBalances(groupId));
+		const events = await loadDomainEventsForBalances(groupId);
+		balances = computeBalances(events);
+		loans = [...computeLoans(events).values()];
 		projections = await replayGroup(groupId);
 	}
 
@@ -107,8 +173,10 @@
 			return;
 		}
 
-		projections = await loadCachedProjections(groupId);
-		balances = computeBalances(await loadDomainEventsForBalances(groupId));
+		projections = await loadProjections(groupId);
+		const events = await loadDomainEventsForBalances(groupId);
+		balances = computeBalances(events);
+		loans = [...computeLoans(events).values()];
 
 		// Syncs now, then again on reconnect or when the tab regains focus
 		// (Lot 3: "relance à la reconnexion").
@@ -119,36 +187,11 @@
 		stopAutoSync?.();
 	});
 
-	async function handleAddMember() {
-		if (!session) return;
-		const name = prompt('Nom du nouveau membre :');
-		if (!name?.trim()) return;
-		await addMember(groupId, name.trim());
-		projections = await replayGroup(groupId);
-		syncInBackground();
-	}
-
-	async function handleRenameMember(memberId: string, currentName: string) {
-		if (!session) return;
-		const name = prompt('Nouveau nom :', currentName);
-		if (!name?.trim() || name.trim() === currentName) return;
-		await renameMember(groupId, memberId, name.trim());
-		projections = await replayGroup(groupId);
-		syncInBackground();
-	}
-
-	async function handleRemoveMember(memberId: string, name: string) {
-		if (!session || !confirm(`Retirer ${name} du groupe ?`)) return;
-		await removeMember(groupId, memberId);
-		balances = computeBalances(await loadDomainEventsForBalances(groupId));
-		projections = await replayGroup(groupId);
-		syncInBackground();
-	}
-
 	function prefillSettlement(fromMemberId: string, toMemberId: string, amount: number) {
 		settlementFrom = fromMemberId;
 		settlementTo = toMemberId;
 		settlementAmount = (amount / 100).toFixed(2);
+		showSettlementForm = true;
 	}
 
 	async function handleRecordSettlement(event: SubmitEvent) {
@@ -169,60 +212,24 @@
 			settlementFrom = '';
 			settlementTo = '';
 			settlementAmount = '';
+			showSettlementForm = false;
 		} catch (err) {
 			syncError = err instanceof Error ? err.message : "Impossible d'enregistrer le remboursement.";
 		} finally {
 			recordingSettlement = false;
 		}
 	}
-
-	async function handleCreateInvite() {
-		if (!session) return;
-		creatingInvite = true;
-		syncError = null;
-		try {
-			const { token } = await createInvite(groupId, session.deviceToken);
-			inviteToken = token;
-			inviteLink = `${location.origin}/join/${token}`;
-		} catch (err) {
-			syncError = err instanceof Error ? err.message : 'Impossible de créer le lien.';
-		} finally {
-			creatingInvite = false;
-		}
-	}
-
-	async function copyInviteLink() {
-		if (inviteLink) await navigator.clipboard.writeText(inviteLink);
-	}
-
-	async function handleRevokeInvite() {
-		if (!session || !inviteToken) return;
-		revokingInvite = true;
-		syncError = null;
-		try {
-			await revokeInvite(groupId, session.deviceToken, inviteToken);
-			inviteToken = null;
-			inviteLink = null;
-		} catch (err) {
-			syncError = err instanceof Error ? err.message : 'Impossible de révoquer le lien.';
-		} finally {
-			revokingInvite = false;
-		}
-	}
 </script>
 
 <svelte:head>
-	<title>{groupName || 'Groupe'} — Zéro</title>
+	<title>{session?.groupName || 'Groupe'} — Zéro</title>
 </svelte:head>
 
-<main>
-	<a class="back" href="/">← Vos groupes</a>
-	<h1>{groupName}</h1>
-
-	{#if syncing}
+<main class="page">
+	{#if syncError}
+		<p class="alert alert-error" role="alert">{syncError}</p>
+	{:else if syncing}
 		<p class="status">Synchronisation…</p>
-	{:else if syncError}
-		<p class="status error">{syncError}</p>
 	{/if}
 
 	{#if pendingConfirmations.length > 0}
@@ -236,164 +243,244 @@
 		</div>
 	{/if}
 
-	<section>
-		<div class="section-header">
-			<h2>Membres et soldes</h2>
-			<button class="link-button" onclick={handleAddMember}>+ Ajouter</button>
-		</div>
-		<ul class="members">
-			{#each activeMembers as member (member.memberId)}
-				{@const amount = balances.get(member.memberId) ?? 0}
-				<li>
-					<span class="name">{member.name}</span>
-					<span class="balance" class:positive={amount > 0} class:negative={amount < 0}>
-						{#if amount === 0}
-							réglé
-						{:else if amount > 0}
-							doit recevoir {formatMoney(amount, currency)}
-						{:else}
-							doit {formatMoney(-amount, currency)}
-						{/if}
-					</span>
-					<span class="member-actions">
-						<button class="icon" onclick={() => handleRenameMember(member.memberId, member.name)} aria-label="Renommer">
-							✎
-						</button>
-						<button class="icon" onclick={() => handleRemoveMember(member.memberId, member.name)} aria-label="Retirer">
-							×
-						</button>
-					</span>
-				</li>
-			{/each}
-		</ul>
+	<!-- Le chiffre qu'on vient chercher, seul, en grand, avant tout le reste. -->
+	<section class="hero card">
+		<!-- Trois chiffres au lieu d'un. « On vous doit 40 € » ne dit ni ce qu'on
+		     a sorti, ni ce que le groupe a dépensé : on ne sait pas si 40 € est
+		     beaucoup. Le solde reste le plus gros — c'est la question qu'on vient
+		     poser — mais il est maintenant situé. -->
+		<p class="hero-label">
+			{#if myBalance === 0}
+				Vous êtes à jour
+			{:else if myBalance > 0}
+				On vous doit
+			{:else}
+				Vous devez
+			{/if}
+		</p>
+		<p
+			class="hero-amount tabular"
+			class:amount-positive={myBalance > 0}
+			class:amount-negative={myBalance < 0}
+			class:amount-settled={myBalance === 0}
+		>
+			{formatMoney(Math.abs(myBalance), currency)}
+		</p>
+
+		<dl class="hero-stats">
+			<div>
+				<dt>Vos dépenses</dt>
+				<dd class="tabular">{formatMoney(myAdvanced, currency)}</dd>
+			</div>
+			<div>
+				<dt>Total du groupe</dt>
+				<dd class="tabular">{formatMoney(groupTotal, currency)}</dd>
+			</div>
+			<div>
+				<dt>Votre part</dt>
+				<dd class="tabular">{formatMoney(myShare, currency)}</dd>
+			</div>
+		</dl>
+
+		<a class="btn btn-accent add-expense" href="/groups/{groupId}/expenses/new">
+			+ Ajouter une dépense
+		</a>
 	</section>
 
-	<section>
-		<h2>Remboursements</h2>
+	{#if others.length > 0}
+		<section class="block">
+			<div class="block-head">
+				<h2>Soldes du groupe</h2>
+				<a class="block-link" href="/groups/{groupId}/members">Gérer</a>
+			</div>
+			<ul class="balances card">
+				{#each others as member (member.memberId)}
+					{@const amount = shownBalances.get(member.memberId) ?? 0}
+					<li>
+						<span class="who">{member.name}</span>
+						<span
+							class="amount tabular"
+							class:amount-positive={amount > 0}
+							class:amount-negative={amount < 0}
+							class:amount-settled={amount === 0}
+						>
+							{#if amount === 0}
+								réglé
+							{:else if amount > 0}
+								doit recevoir {formatMoney(amount, currency)}
+							{:else}
+								doit {formatMoney(-amount, currency)}
+							{/if}
+						</span>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
+
+	<section class="block">
+		<div class="block-head">
+			<h2>Remboursements</h2>
+			{#if activeMembers.length >= 2 && !showSettlementForm}
+				<button class="block-link" onclick={() => (showSettlementForm = true)}>Saisir</button>
+			{/if}
+		</div>
 
 		{#if activeMembers.length < 2}
-			<p class="empty">Invitez au moins un autre membre pour enregistrer un remboursement.</p>
+			<p class="empty card">
+				Invitez au moins un autre membre pour enregistrer un remboursement.
+				<a href="/groups/{groupId}/members">Ajouter quelqu'un →</a>
+			</p>
 		{:else}
 			{#if suggestedTransfers.length > 0}
-				<ul class="transfers">
+				<ul class="transfers card">
 					{#each suggestedTransfers as transfer (transfer.from + transfer.to)}
 						<li>
-							<span>
-								{memberNameById.get(transfer.from) ?? '?'} → {memberNameById.get(transfer.to) ?? '?'} :
-								{formatMoney(transfer.amount, currency)}
+							<span class="who">
+								{memberNameById.get(transfer.from) ?? '?'} → {memberNameById.get(transfer.to) ?? '?'}
 							</span>
+							<span class="amount tabular">{formatMoney(transfer.amount, currency)}</span>
 							<button
-								class="link-button"
+								class="btn btn-secondary small"
 								onclick={() => prefillSettlement(transfer.from, transfer.to, transfer.amount)}
 							>
 								Enregistrer
 							</button>
+							{#if transfer.from === session?.memberId}
+								<!-- Seul celui qui paie a besoin du QR : c'est lui qui scanne. -->
+								<button class="btn btn-ghost small" onclick={() => toggleQr(transfer.to)}>
+									{qrFor === transfer.to ? 'Masquer' : 'Virement'}
+								</button>
+							{/if}
+
+							{#if qrFor === transfer.to}
+								<div class="qr-slot">
+									{#if qrIban}
+										<SepaQr
+											beneficiaryName={memberNameById.get(transfer.to) ?? ''}
+											iban={qrIban}
+											amount={transfer.amount}
+											remittanceInfo={session?.groupName ?? ''}
+										/>
+									{:else if qrLoading}
+										<p class="muted small-note">Recherche de l'IBAN…</p>
+									{:else}
+										<p class="muted small-note">
+											{memberNameById.get(transfer.to) ?? 'Cette personne'} n'a pas partagé d'IBAN
+											avec le groupe. Il ou elle peut le faire depuis « Votre IBAN », dans Plus.
+										</p>
+									{/if}
+								</div>
+							{/if}
 						</li>
 					{/each}
 				</ul>
+			{:else}
+				<p class="empty card">Tout le monde est à jour. Rien à rembourser.</p>
 			{/if}
 
-			<form class="settlement-form" onsubmit={handleRecordSettlement}>
-				<select aria-label="Remboursement effectué par" bind:value={settlementFrom}>
-					<option value="">De…</option>
-					{#each activeMembers as member (member.memberId)}
-						<option value={member.memberId}>{member.name}</option>
-					{/each}
-				</select>
-				<select aria-label="Remboursement reçu par" bind:value={settlementTo}>
-					<option value="">Vers…</option>
-					{#each activeMembers as member (member.memberId)}
-						<option value={member.memberId}>{member.name}</option>
-					{/each}
-				</select>
-				<input
-					type="text"
-					inputmode="decimal"
-					placeholder="Montant"
-					aria-label="Montant du remboursement"
-					bind:value={settlementAmount}
-				/>
-				<button type="submit" disabled={recordingSettlement}>
-					{recordingSettlement ? 'Enregistrement…' : 'Enregistrer'}
-				</button>
-			</form>
 		{/if}
 	</section>
 
-	<section>
-		<div class="section-header">
-			<h2>Dépenses</h2>
-			<span class="header-links">
-				<a class="link-button" href="/groups/{groupId}/profiles">Profils</a>
-				<a class="link-button" href="/groups/{groupId}/recurring">Récurrentes</a>
-				<a class="link-button" href="/groups/{groupId}/period">Période</a>
-				<a class="link-button" href="/groups/{groupId}/pricing">Tarifs</a>
-				<a class="link-button" href="/groups/{groupId}/settings">Paramètres</a>
-				<a class="link-button" href="/groups/{groupId}/expenses">Tout voir</a>
-			</span>
+	<Modal
+		open={showSettlementForm}
+		title="Saisir un remboursement"
+		onclose={() => (showSettlementForm = false)}
+	>
+		<form id="settlement-form" class="form" onsubmit={handleRecordSettlement}>
+			<div class="field-row">
+				<label class="field">
+					De
+					<select bind:value={settlementFrom}>
+						<option value="">Choisir…</option>
+						{#each activeMembers as member (member.memberId)}
+							<option value={member.memberId}>{member.name}</option>
+						{/each}
+					</select>
+				</label>
+				<label class="field">
+					Vers
+					<select bind:value={settlementTo}>
+						<option value="">Choisir…</option>
+						{#each activeMembers as member (member.memberId)}
+							<option value={member.memberId}>{member.name}</option>
+						{/each}
+					</select>
+				</label>
+			</div>
+			<label class="field">
+				Montant
+				<span class="amount-field">
+					<input
+						type="text"
+						inputmode="decimal"
+						class="tabular"
+						placeholder="0,00"
+						bind:value={settlementAmount}
+					/>
+					<span class="suffix" aria-hidden="true">{currency}</span>
+				</span>
+			</label>
+		</form>
+
+		{#snippet footer()}
+			<button
+				class="btn btn-accent"
+				type="submit"
+				form="settlement-form"
+				disabled={recordingSettlement}
+			>
+				{recordingSettlement ? 'Enregistrement…' : 'Enregistrer'}
+			</button>
+			<button class="btn btn-ghost" type="button" onclick={() => (showSettlementForm = false)}>
+				Annuler
+			</button>
+		{/snippet}
+	</Modal>
+
+	<section class="block">
+		<div class="block-head">
+			<h2>Dernières dépenses</h2>
+			{#if expenseCount > recentExpenses.length}
+				<a class="block-link" href="/groups/{groupId}/expenses">Tout voir ({expenseCount})</a>
+			{/if}
 		</div>
-		<ul class="expenses">
-			{#each (projections?.expenses ?? []).slice(0, 5) as expense (expense.expenseId)}
+		<ul class="expenses card">
+			{#each recentExpenses as expense (expense.expenseId)}
+				{@const category = resolveCategory(expense.category)}
 				<li>
 					<a href="/groups/{groupId}/expenses/{expense.expenseId}">
+						{#if category}
+							<span class="emoji" role="img" aria-label={category.label}>{category.emoji}</span>
+						{:else}
+							<span class="emoji none" aria-hidden="true"></span>
+						{/if}
 						<span class="label">{expense.label}</span>
-						<span class="amount">{formatMoney(expense.amount, currency)}</span>
+						<span class="amount tabular">{formatMoney(expense.amount, currency)}</span>
 					</a>
 				</li>
 			{:else}
-				<li class="empty">Aucune dépense pour l'instant — ajoutez-en une pour voir les soldes se calculer.</li>
+				<li class="empty">
+					Aucune dépense pour l'instant — ajoutez-en une pour voir les soldes se calculer.
+				</li>
 			{/each}
 		</ul>
-		<a class="cta" href="/groups/{groupId}/expenses/new">+ Ajouter une dépense</a>
-	</section>
-
-	<section>
-		<h2>Inviter</h2>
-		{#if inviteLink}
-			<p class="invite-link">{inviteLink}</p>
-			<div class="invite-actions">
-				<button onclick={copyInviteLink}>Copier le lien</button>
-				<button class="secondary" onclick={handleRevokeInvite} disabled={revokingInvite}>
-					{revokingInvite ? 'Révocation…' : 'Révoquer'}
-				</button>
-			</div>
-		{:else}
-			<button onclick={handleCreateInvite} disabled={creatingInvite}>
-				{creatingInvite ? 'Génération…' : "Générer un lien d'invitation"}
-			</button>
-		{/if}
 	</section>
 </main>
 
 <style>
-	main {
-		max-width: 32rem;
-		margin: 0 auto;
-		padding: 2rem 1.5rem;
-		font-family: system-ui, sans-serif;
-	}
-
-	.back {
-		color: #666;
-		text-decoration: none;
-		font-size: 0.9rem;
-	}
-
 	.status {
-		color: #666;
-		font-size: 0.9rem;
-	}
-
-	.status.error {
-		color: #b00020;
+		color: var(--muted);
+		font-size: 0.85rem;
+		margin: 0 0 0.75rem;
 	}
 
 	.banner {
-		background: #fff8e1;
-		border: 1px solid #f0c14b;
-		border-radius: 0.5rem;
+		background: var(--warn-bg);
+		border: 1px solid var(--warn-line);
+		border-radius: var(--r);
 		padding: 0.75rem 1rem;
-		margin-top: 1rem;
+		margin-bottom: 1rem;
 	}
 
 	.banner p {
@@ -402,182 +489,237 @@
 	}
 
 	.banner a {
-		margin-left: 0.5rem;
-		color: #111;
+		margin-left: 0.25rem;
+		font-weight: 600;
 	}
 
-	.transfers {
-		list-style: none;
-		padding: 0;
-		margin: 0.5rem 0 1rem;
+	/* ------------------------------------------------------------- Solde */
+
+	.hero {
+		text-align: center;
+		padding: 1.75rem 1.25rem 1.25rem;
 	}
 
-	.transfers li {
+	.hero-label {
+		margin: 0 0 0.35rem;
+		color: var(--muted);
+		font-size: 0.85rem;
+		font-weight: 600;
+		letter-spacing: 0.02em;
+	}
+
+	.hero-amount {
+		margin: 0;
+		font-size: clamp(2.25rem, 12vw, 3rem);
+		font-weight: 700;
+		line-height: 1.05;
+		letter-spacing: -0.03em;
+	}
+
+	.hero-stats {
 		display: flex;
 		flex-wrap: wrap;
-		justify-content: space-between;
-		align-items: center;
-		gap: 0.4rem 0.75rem;
-		padding: 0.4rem 0;
-		font-size: 0.9rem;
+		gap: 0.25rem 1.5rem;
+		margin: 0.9rem 0 0;
+		padding-top: 0.9rem;
+		border-top: 1px solid var(--line);
 	}
 
-	.settlement-form {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.5rem;
+	.hero-stats div {
+		flex: 1 1 7rem;
+		min-width: 0;
 	}
 
-	.settlement-form select,
-	.settlement-form input {
-		padding: 0.5rem 0.6rem;
-		border: 1px solid #ccc;
-		border-radius: 0.4rem;
-		font-size: 0.9rem;
+	.hero-stats dt {
+		margin: 0;
+		font-size: 0.72rem;
+		font-weight: 600;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		color: var(--faint);
 	}
 
-	.settlement-form input {
-		width: 6rem;
+	.hero-stats dd {
+		margin: 0.15rem 0 0;
+		font-size: 1rem;
+		font-weight: 600;
+		color: var(--ink-2);
 	}
 
-	section {
+	.amount-field {
+		position: relative;
+		display: block;
+	}
+
+	.amount-field input {
+		padding-right: 3rem;
+	}
+
+	.suffix {
+		position: absolute;
+		right: 0.85rem;
+		top: 50%;
+		transform: translateY(-50%);
+		color: var(--muted);
+		font-size: 0.85rem;
+		font-weight: 600;
+		pointer-events: none;
+	}
+
+	.add-expense {
+		width: 100%;
+		margin-top: 1.25rem;
+	}
+
+	/* ------------------------------------------------------------ Blocs */
+
+	.block {
 		margin-top: 2rem;
 	}
 
-	.members {
-		list-style: none;
-		padding: 0;
-		margin: 1rem 0;
-	}
-
-	.members li {
+	.block-head {
 		display: flex;
-		flex-wrap: wrap;
-		justify-content: space-between;
-		align-items: center;
-		gap: 0.4rem 0.75rem;
-		padding: 0.6rem 0;
-		border-bottom: 1px solid #eee;
-	}
-
-	.name {
-		flex: 1 1 auto;
-		min-width: 0;
-		word-break: break-word;
-	}
-
-	.balance {
-		color: #666;
-	}
-
-	.balance.positive {
-		color: #157a3d;
-	}
-
-	.balance.negative {
-		color: #b00020;
-	}
-
-	.invite-link {
-		padding: 0.6rem 0.8rem;
-		background: #f3f3f3;
-		border-radius: 0.4rem;
-		word-break: break-all;
-		font-size: 0.9rem;
-	}
-
-	.invite-actions {
-		display: flex;
-		gap: 0.5rem;
-	}
-
-	.section-header {
-		display: flex;
-		justify-content: space-between;
 		align-items: baseline;
+		justify-content: space-between;
+		gap: 1rem;
+		margin-bottom: 0.6rem;
+		padding-inline: 0.15rem;
 	}
 
-	.link-button {
+	.block-head h2 {
+		margin: 0;
+		font-size: 0.8rem;
+		font-weight: 700;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--faint);
+	}
+
+	.block-link {
 		background: none;
 		border: none;
 		padding: 0;
-		color: #666;
+		font-size: 0.85rem;
+		font-weight: 600;
+		color: var(--accent-ink);
 		text-decoration: none;
-		font-size: 0.9rem;
 		cursor: pointer;
 	}
 
-	.header-links {
-		display: flex;
-		gap: 1rem;
+	.block-link:hover {
+		text-decoration: underline;
 	}
 
-	.member-actions {
-		display: flex;
-		gap: 0.35rem;
-		margin-left: 0.75rem;
-	}
-
-	button.icon {
-		width: 2.75rem;
-		height: 2.75rem;
-		padding: 0;
-		background: none;
-		border: 1px solid #ddd;
-		border-radius: 50%;
-		color: #666;
-		font-size: 1rem;
-		line-height: 1;
-		cursor: pointer;
-	}
-
+	.balances,
+	.transfers,
 	.expenses {
 		list-style: none;
+		margin: 0;
 		padding: 0;
-		margin: 1rem 0;
+		overflow: hidden;
 	}
 
-	.expenses li.empty,
-	p.empty {
-		color: #666;
+	.balances li,
+	.transfers li {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.4rem 0.75rem;
+		padding: 0.75rem 1rem;
+	}
+
+	.balances li + li,
+	.transfers li + li,
+	.expenses li + li {
+		border-top: 1px solid var(--line);
+	}
+
+	.who {
+		flex: 1 1 8rem;
+		min-width: 0;
+	}
+
+	.balances .amount,
+	.transfers .amount {
 		font-size: 0.9rem;
+		font-weight: 600;
+	}
+
+	.qr-slot {
+		flex: 1 1 100%;
+		padding-top: 0.85rem;
+		margin-top: 0.4rem;
+		border-top: 1px dashed var(--line);
+	}
+
+	.small-note {
+		margin: 0;
+		font-size: 0.85rem;
+		line-height: 1.5;
+	}
+
+	.transfers .small {
+		min-height: 2.25rem;
+		padding: 0.3rem 0.75rem;
+		font-size: 0.85rem;
 	}
 
 	.expenses a {
 		display: flex;
-		justify-content: space-between;
-		padding: 0.5rem 0;
-		border-bottom: 1px solid #eee;
+		align-items: center;
+		gap: 0.75rem;
+		padding: 0.6rem 1rem;
+		min-height: 3.25rem;
 		text-decoration: none;
-		color: inherit;
+		color: var(--ink);
 	}
 
-	.cta {
-		display: inline-block;
-		margin-top: 0.75rem;
-		color: #111;
-		font-size: 0.9rem;
-		text-decoration: none;
+	.expenses a:hover {
+		background: var(--surface-3);
 	}
 
-	button {
-		padding: 0.6rem 1.2rem;
-		background: #111;
-		color: #fff;
-		border: none;
-		border-radius: 0.5rem;
-		font-size: 1rem;
-		cursor: pointer;
+	/* Sinon la pastille, du même gris que la ligne survolée, se fondrait dedans. */
+	.expenses a:hover .emoji:not(.none) {
+		background: var(--surface);
 	}
 
-	button.secondary {
+	.emoji {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		flex: none;
+		width: 2.25rem;
+		height: 2.25rem;
+		border-radius: var(--r-full);
+		background: var(--surface-3);
+		font-size: 1.1rem;
+		line-height: 1;
+	}
+
+	.emoji.none {
 		background: transparent;
-		color: #b00020;
-		border: 1px solid #b00020;
+		border: 1px dashed var(--line);
 	}
 
-	button:disabled {
-		opacity: 0.6;
-		cursor: default;
+	.expenses .label {
+		flex: 1;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
+
+	.expenses .amount {
+		font-weight: 600;
+		flex: none;
+	}
+
+	.empty {
+		margin: 0;
+		padding: 1rem;
+		color: var(--muted);
+		font-size: 0.9rem;
+		line-height: 1.5;
+	}
+
 </style>

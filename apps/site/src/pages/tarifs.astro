@@ -1,5 +1,5 @@
 ---
-import { PRICING_CENTS } from '@zero/core';
+import { FREE_ATTACHMENT_LIMIT, PRICING_CENTS } from '@zero/core';
 import Layout from '../layouts/Layout.astro';
 import { APP_URL } from '../config';
 
@@ -7,105 +7,441 @@ function euros(cents: number): string {
 	return `${(cents / 100).toFixed(2).replace('.', ',').replace(',00', '')} €`;
 }
 
+// Tous les chiffres comparatifs sont dérivés de PRICING_CENTS, jamais écrits à
+// la main : si un prix bouge dans @zero/core, la page ne peut pas mentir.
+const monthlyOverAYear = PRICING_CENTS.monthly * 12;
+const yearlySaving = monthlyOverAYear - PRICING_CENTS.yearly;
+const yearlySavingPercent = Math.round((yearlySaving / monthlyOverAYear) * 100);
+const yearlyPerMonth = Math.round(PRICING_CENTS.yearly / 12);
+const lifetimeRatio = PRICING_CENTS.lifetime / PRICING_CENTS.yearly;
+const lifetimeBreakEven = Number.isInteger(lifetimeRatio)
+	? `Rentable au bout de ${lifetimeRatio} ans.`
+	: `Rentable en moins de ${Math.ceil(lifetimeRatio)} ans.`;
+
+// L'argument qui ferme la vente : le prix retombe à quelques euros par tête,
+// puisque c'est le groupe qui est abonné (section 8 du doc produit).
+const HOUSEHOLD_SIZE = 4;
+const yearlyPerPerson = euros(Math.round(PRICING_CENTS.yearly / HOUSEHOLD_SIZE));
+
 const plans = [
-	{ label: 'Mensuel', price: `${euros(PRICING_CENTS.monthly)} / mois`, blurb: 'Sans engagement.' },
-	{ label: 'Annuel', price: `${euros(PRICING_CENTS.yearly)} / an`, blurb: 'Le meilleur rapport si vous restez.' },
-	{ label: 'À vie', price: euros(PRICING_CENTS.lifetime), blurb: 'Un seul paiement, pour toujours.' },
+	{
+		label: 'Mensuel',
+		price: euros(PRICING_CENTS.monthly),
+		unit: '/ mois',
+		blurb: 'Sans engagement. Vous arrêtez quand vous voulez, en un clic.',
+		note: `Soit ${euros(monthlyOverAYear)} sur un an.`,
+		featured: false,
+	},
+	{
+		label: 'Annuel',
+		price: euros(PRICING_CENTS.yearly),
+		unit: '/ an',
+		blurb: `Le bon choix si la coloc dure : ${euros(yearlyPerMonth)} par mois, tout compris.`,
+		note: `Vous économisez ${euros(yearlySaving)} par an, soit ${yearlySavingPercent} %.`,
+		featured: true,
+	},
+	{
+		label: 'À vie',
+		price: euros(PRICING_CENTS.lifetime),
+		unit: 'une fois',
+		blurb: 'Un seul paiement, plus jamais de renouvellement à surveiller.',
+		note: lifetimeBreakEven,
+		featured: false,
+	},
+];
+
+const free = [
+	'Créer un groupe, inviter autant de membres que vous voulez',
+	'Ajouter des dépenses, sans aucune limite de nombre',
+	'Les quatre modes de répartition, y compris les demi-parts',
+	'Voir les soldes et solder les comptes',
+	`Joindre jusqu’à ${FREE_ATTACHMENT_LIMIT} justificatifs photo`,
+	'Exporter la totalité de vos données, et les supprimer',
+];
+
+const paid = [
+	'Dépenses récurrentes générées automatiquement',
+	'Clôture de période, report de solde et archives',
+	'Profils de répartition nommés et mémorisés',
+	'Exports détaillés au format CSV et PDF',
+	'Justificatifs photo en nombre illimité',
+];
+
+const faq = [
+	{
+		q: 'Que se passe-t-il si j’arrête de payer ?',
+		a: 'Rien ne disparaît et rien ne se bloque en lecture. Vos dépenses récurrentes, vos profils et vos périodes archivées restent consultables, modifiables et supprimables. Seule la création de nouveaux éléments premium redevient indisponible. Nous ne prenons jamais en otage des données déjà là.',
+	},
+	{
+		q: 'Est-ce que tout le monde doit payer ?',
+		a: `Non. C’est le groupe qui est abonné, pas la personne. Une seule personne paie et tous les membres en profitent. À ${HOUSEHOLD_SIZE} dans la coloc, la formule annuelle revient à ${yearlyPerPerson} par personne et par an — et l’abonnement peut être ajouté comme une dépense partagée dans l’application, en un bouton.`,
+	},
+	{
+		q: 'Pourquoi n’y a-t-il pas de période d’essai ?',
+		a: 'Parce qu’elle ne servirait à rien. La version gratuite n’est pas une démo limitée dans le temps : elle n’expire jamais, ne plafonne ni le nombre de dépenses ni le nombre de membres. Vous ne verrez un écran de vente qu’au moment où vous voudrez clôturer votre premier mois — c’est-à-dire une fois que l’application vous aura déjà rendu service.',
+	},
+	{
+		q: 'Et si je veux récupérer mes données et partir ?',
+		a: 'L’export intégral au format JSON est gratuit, à vie, pour tout le monde, abonné ou non. La suppression définitive d’un groupe aussi. Ce sont des garanties écrites, pas des intentions.',
+	},
+	{
+		q: 'Les prix peuvent-ils augmenter pour moi plus tard ?',
+		a: 'Ce qui est gratuit aujourd’hui le reste pour ceux qui l’utilisent déjà : aucune dégradation rétroactive. C’est l’un des cinq principes que nous nous interdisons de contredire.',
+	},
 ];
 ---
 
 <Layout
 	title="Tarifs"
-	description="Zéro reste gratuit pour l'usage courant. L'abonnement débloque les dépenses récurrentes, les profils de répartition, la clôture de période et les exports détaillés."
+	description={`Zéro est gratuit sans limite de temps ni de membres. L’abonnement du groupe — ${euros(PRICING_CENTS.monthly)}/mois, ${euros(PRICING_CENTS.yearly)}/an ou ${euros(PRICING_CENTS.lifetime)} à vie — débloque les récurrentes, la clôture de période, les profils et les exports détaillés.`}
 >
 	<main>
-		<h1>Tarifs</h1>
-		<p class="intro">
-			Zéro reste <strong>gratuit</strong> pour l'usage courant : ajout de dépenses, de membres, calcul
-			des soldes, et export intégral de vos données, sans limite. L'abonnement du groupe débloque les
-			dépenses récurrentes automatiques, les profils de répartition personnalisés, la clôture de
-			période et les exports détaillés (CSV, PDF).
-		</p>
+		<section class="head">
+			<p class="eyebrow">Tarifs</p>
+			<h1>Une seule personne paie. Tout le groupe en profite.</h1>
+			<p class="intro">
+				L’essentiel est gratuit sans limite de temps ni de membres. L’abonnement ne débloque que ce
+				qui coûte réellement à faire tourner — jamais une douleur fabriquée pour vous pousser à
+				payer.
+			</p>
+		</section>
 
 		<div class="plans">
 			{
 				plans.map((plan) => (
-					<article class="plan">
+					<article class:list={['plan', { featured: plan.featured }]}>
+						{plan.featured && <p class="badge">Le plus choisi</p>}
 						<h2>{plan.label}</h2>
-						<p class="price">{plan.price}</p>
+						<p class="price">
+							{plan.price}
+							<span class="unit">{plan.unit}</span>
+						</p>
 						<p class="blurb">{plan.blurb}</p>
+						<p class="plan-note">{plan.note}</p>
 					</article>
 				))
 			}
 		</div>
 
-		<p class="shared">
-			L'abonnement est porté par le <strong>groupe</strong>, jamais par une seule personne — il peut
-			même être ajouté comme une dépense partagée dans l'application, ce qui le fait retomber à
-			quelques euros par personne et par an.
-		</p>
+		<section class="close">
+			<p class="per-person">
+				À {HOUSEHOLD_SIZE} dans la coloc, la formule annuelle revient à
+				<strong>{yearlyPerPerson} par personne et par an.</strong>
+			</p>
+			<a class="cta" href={`${APP_URL}/groups/new`}>Créer un groupe gratuitement</a>
+			<p class="reassure">
+				Il n’y a rien à payer pour démarrer, et aucune carte à saisir. La formule se choisit plus
+				tard, depuis votre groupe, le jour où vous en aurez besoin.
+			</p>
+		</section>
 
-		<div class="cancel-box">
+		<section class="split" aria-labelledby="split-title">
+			<h2 id="split-title">Exactement ce que couvre chaque côté</h2>
+			<div class="cols">
+				<div>
+					<h3>Gratuit, pour toujours</h3>
+					<ul class="check">{free.map((item) => <li>{item}</li>)}</ul>
+				</div>
+				<div>
+					<h3>Avec l’abonnement du groupe</h3>
+					<ul class="plus">{paid.map((item) => <li>{item}</li>)}</ul>
+				</div>
+			</div>
+		</section>
+
+		<section class="faq" aria-labelledby="faq-title">
+			<h2 id="faq-title">Les questions qu’on se pose avant de payer</h2>
+			<dl>
+				{
+					faq.map((item) => (
+						<div class="qa">
+							<dt>{item.q}</dt>
+							<dd>{item.a}</dd>
+						</div>
+					))
+				}
+			</dl>
+		</section>
+
+		<section class="cancel-box">
 			<h2>Résiliation en un geste</h2>
 			<p>
-				Conformément à l'article L215-1-1 du code de la consommation, le bouton de résiliation est
-				accessible en permanence directement sur la page tarifs de l'application — jamais caché
-				dans un menu de réglages, jamais besoin d'appeler ou de fournir de justificatif.
+				Conformément à l’article L215-1-1 du code de la consommation, le bouton de résiliation est
+				accessible en permanence sur la page tarifs de l’application — jamais caché dans un menu de
+				réglages, jamais besoin d’appeler ni de fournir de justificatif.
 			</p>
-		</div>
+		</section>
 
-		<a class="cta" href={`${APP_URL}/groups/new`}>Créer un groupe gratuitement</a>
+		<section class="cta-bottom">
+			<h2>Commencez gratuitement. Décidez plus tard.</h2>
+			<a class="cta" href={`${APP_URL}/groups/new`}>Créer un groupe</a>
+			<p class="reassure">Trois champs. Pas de compte, pas d’e-mail, pas de carte bancaire.</p>
+		</section>
 	</main>
 
 	<style>
 		main {
-			max-width: 40rem;
+			max-width: 54rem;
 			margin: 0 auto;
-			padding: 1rem 1.5rem 4rem;
+			padding: 0 1.5rem 4rem;
 		}
 
-		.intro,
-		.shared {
-			color: #444;
-			line-height: 1.6;
+		h1,
+		h2,
+		h3 {
+			letter-spacing: -0.02em;
+			text-wrap: balance;
 		}
+
+		/* ---------- En-tête ---------- */
+
+		.head {
+			text-align: center;
+			padding: 1rem 0 0;
+		}
+
+		.eyebrow {
+			font-size: 0.8rem;
+			font-weight: 600;
+			letter-spacing: 0.06em;
+			text-transform: uppercase;
+			color: var(--accent);
+			margin: 0 0 0.85rem;
+		}
+
+		h1 {
+			font-size: clamp(1.75rem, 5vw, 2.5rem);
+			line-height: 1.1;
+			margin: 0 0 1rem;
+		}
+
+		.intro {
+			color: var(--muted);
+			line-height: 1.6;
+			max-width: 34rem;
+			margin: 0 auto;
+		}
+
+		/* ---------- Formules ---------- */
 
 		.plans {
 			display: grid;
 			gap: 1rem;
-			grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
-			margin: 2rem 0;
+			grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+			margin: 2.5rem 0 0;
+			align-items: start;
 		}
 
 		.plan {
-			border: 1px solid #ddd;
-			border-radius: 0.6rem;
-			padding: 1.25rem;
+			position: relative;
+			border: 1px solid var(--line);
+			border-radius: 0.75rem;
+			padding: 1.5rem 1.25rem 1.25rem;
 			text-align: center;
+			background: var(--surface);
+		}
+
+		/* La formule recommandée est la seule à porter l'accent : un choix mis en
+		   avant vaut mieux que trois options à poids égal, qui ne décident rien. */
+		.plan.featured {
+			border-color: var(--accent);
+			box-shadow: 0 2px 10px rgb(13 122 95 / 0.1);
+		}
+
+		.badge {
+			position: absolute;
+			top: -0.7rem;
+			left: 50%;
+			transform: translateX(-50%);
+			margin: 0;
+			background: var(--accent);
+			color: var(--surface);
+			font-size: 0.7rem;
+			font-weight: 700;
+			letter-spacing: 0.03em;
+			text-transform: uppercase;
+			padding: 0.2rem 0.6rem;
+			border-radius: 0.3rem;
+			white-space: nowrap;
 		}
 
 		.plan h2 {
+			font-size: 0.95rem;
+			font-weight: 600;
+			color: var(--muted);
 			margin: 0 0 0.5rem;
-			font-size: 1.05rem;
 		}
 
 		.price {
-			font-size: 1.3rem;
+			font-size: 1.9rem;
 			font-weight: 700;
-			margin: 0 0 0.4rem;
+			line-height: 1.1;
+			margin: 0 0 0.75rem;
+			font-variant-numeric: tabular-nums;
+		}
+
+		.unit {
+			display: block;
+			font-size: 0.8rem;
+			font-weight: 500;
+			color: var(--faint);
+			letter-spacing: 0;
 		}
 
 		.blurb {
-			color: #666;
-			font-size: 0.85rem;
+			color: var(--muted);
+			font-size: 0.9rem;
+			line-height: 1.5;
+			margin: 0 0 0.75rem;
+		}
+
+		.plan-note {
+			color: var(--accent);
+			font-size: 0.8rem;
+			font-weight: 600;
 			margin: 0;
 		}
 
-		.cancel-box {
-			background: #f6f6f6;
+		.plan:not(.featured) .plan-note {
+			color: var(--faint);
+			font-weight: 500;
+		}
+
+		/* ---------- Clôture de l'argumentaire ---------- */
+
+		.close {
+			text-align: center;
+			margin: 2.5rem 0 0;
+		}
+
+		.per-person {
+			color: var(--muted);
+			line-height: 1.6;
+			max-width: 32rem;
+			margin: 0 auto 1.5rem;
+		}
+
+		.per-person strong {
+			color: var(--ink);
+		}
+
+		.cta {
+			display: inline-block;
+			padding: 0.85rem 1.6rem;
+			background: var(--accent);
+			color: var(--surface);
 			border-radius: 0.6rem;
-			padding: 1.25rem 1.5rem;
-			margin: 2rem 0;
+			text-decoration: none;
+			font-size: 1.05rem;
+			font-weight: 600;
+			box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+		}
+
+		.cta:hover,
+		.cta:focus-visible {
+			background: var(--accent-ink);
+		}
+
+		.reassure {
+			color: var(--faint);
+			font-size: 0.875rem;
+			line-height: 1.55;
+			max-width: 30rem;
+			margin: 0.9rem auto 0;
+		}
+
+		/* ---------- Gratuit / payant ---------- */
+
+		.split {
+			margin: 4rem 0 0;
+			border: 1px solid var(--line);
+			border-radius: 0.8rem;
+			padding: 1.75rem;
+		}
+
+		.split h2,
+		.faq h2 {
+			font-size: 1.4rem;
+			margin: 0 0 1.5rem;
+		}
+
+		.cols {
+			display: grid;
+			gap: 1.75rem;
+			grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+		}
+
+		.cols h3 {
+			font-size: 1rem;
+			margin: 0 0 0.75rem;
+		}
+
+		.check,
+		.plus {
+			list-style: none;
+			margin: 0;
+			padding: 0;
+			color: var(--muted);
+			line-height: 1.5;
+		}
+
+		.check li,
+		.plus li {
+			padding: 0.3rem 0 0.3rem 1.5rem;
+			position: relative;
+		}
+
+		.check li::before {
+			content: '✓';
+			color: var(--accent);
+			font-weight: 700;
+			position: absolute;
+			left: 0;
+		}
+
+		.plus li::before {
+			content: '+';
+			color: var(--faint);
+			font-weight: 700;
+			position: absolute;
+			left: 0;
+		}
+
+		/* ---------- Objections ---------- */
+
+		.faq {
+			margin: 4rem 0 0;
+		}
+
+		.faq dl {
+			margin: 0;
+			display: grid;
+			gap: 1.5rem;
+		}
+
+		.qa {
+			border-top: 1px solid var(--line);
+			padding-top: 1.25rem;
+		}
+
+		.faq dt {
+			font-weight: 700;
+			margin-bottom: 0.5rem;
+		}
+
+		.faq dd {
+			margin: 0;
+			color: var(--muted);
+			line-height: 1.6;
+		}
+
+		/* ---------- Résiliation ---------- */
+
+		.cancel-box {
+			background: var(--surface-3);
+			border-radius: 0.7rem;
+			padding: 1.5rem;
+			margin: 3rem 0 0;
 		}
 
 		.cancel-box h2 {
@@ -114,18 +450,25 @@ const plans = [
 		}
 
 		.cancel-box p {
-			color: #444;
+			color: var(--muted);
 			margin: 0;
-			line-height: 1.5;
+			line-height: 1.6;
 		}
 
-		.cta {
-			display: inline-block;
-			padding: 0.75rem 1.5rem;
-			background: #111;
-			color: #fff;
-			border-radius: 0.5rem;
-			text-decoration: none;
+		/* ---------- CTA final ---------- */
+
+		.cta-bottom {
+			margin: 3rem 0 0;
+			padding: 2.5rem 1.5rem;
+			text-align: center;
+			background: var(--surface-2);
+			border: 1px solid var(--line);
+			border-radius: 0.8rem;
+		}
+
+		.cta-bottom h2 {
+			font-size: 1.4rem;
+			margin: 0 0 1.25rem;
 		}
 	</style>
 </Layout>

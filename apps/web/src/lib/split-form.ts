@@ -1,4 +1,4 @@
-import { money, type SplitInput } from '@zero/core';
+import { DEFAULT_WEIGHT, money, type SplitInput } from '@zero/core';
 
 export type SplitMode = SplitInput['mode'];
 
@@ -59,19 +59,42 @@ export function splitInputToFormState(
     case 'fixed':
       for (const [id, amount] of split.amounts) state.fixedAmounts[id] = (amount / 100).toFixed(2);
       break;
+    // Un prorata ne se ressaisit pas : ses poids viennent des membres, pas du
+    // formulaire. On ne relit donc que les clés — qui participe — et les
+    // valeurs seront re-résolues à la date de la dépense au moment de
+    // reconstruire le `SplitInput`.
+    case 'prorata':
+      for (const id of split.weights.keys()) state.participating[id] = true;
+      break;
   }
 
   return state;
 }
 
-/** Builds the `SplitInput` `computeSplit` expects, or `null` if nobody's in it yet. */
+/**
+ * Builds the `SplitInput` `computeSplit` expects, or `null` if nobody's in it yet.
+ *
+ * `resolveWeights` ne sert qu'au mode prorata : c'est l'appelant qui sait à
+ * quelle date la dépense est datée, donc quels poids étaient en vigueur ce
+ * jour-là. Absent, chacun pèse une part — le prorata dégénère alors en parts
+ * égales, ce qui est le bon repli : on n'invente jamais une répartition.
+ */
 export function formStateToSplitInput(
   state: SplitFormState,
   memberIds: readonly string[],
+  resolveWeights?: (ids: readonly string[]) => ReadonlyMap<string, number>,
 ): SplitInput | null {
   if (state.mode === 'equal') {
     const ids = memberIds.filter((id) => state.participating[id]);
     return ids.length > 0 ? { mode: 'equal', memberIds: ids } : null;
+  }
+
+  if (state.mode === 'prorata') {
+    const ids = memberIds.filter((id) => state.participating[id]);
+    if (ids.length === 0) return null;
+    const resolved = resolveWeights?.(ids);
+    const weights = new Map(ids.map((id) => [id, resolved?.get(id) ?? DEFAULT_WEIGHT]));
+    return { mode: 'prorata', weights };
   }
 
   if (state.mode === 'weighted') {

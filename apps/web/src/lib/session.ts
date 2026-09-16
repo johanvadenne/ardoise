@@ -9,6 +9,15 @@ export interface GroupSession {
   readonly memberId: string;
   readonly memberName: string;
   readonly deviceToken: string;
+  /**
+   * L'identifiant de cet appareil (V2, lot B5).
+   *
+   * Optionnel, et il le restera : les sessions enregistrées avant ce lot n'en
+   * ont pas. Sert uniquement à reconnaître « cet appareil » dans la liste, pour
+   * ne pas proposer de se révoquer soi-même — ce qui déconnecterait
+   * immédiatement la personne qui vient de cliquer.
+   */
+  readonly deviceId?: string;
 }
 
 const STORAGE_KEY = 'zero:sessions';

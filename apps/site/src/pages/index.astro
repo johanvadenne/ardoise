@@ -1,126 +1,473 @@
 ---
+import { PRICING_CENTS } from '@zero/core';
 import Layout from '../layouts/Layout.astro';
 import { APP_URL } from '../config';
+
+const monthly = (PRICING_CENTS.monthly / 100).toFixed(2).replace('.', ',');
+
+// Les quatre reproches les plus fréquents faits aux applications de partage de
+// dépenses quand on les utilise en colocation (section 2 du doc produit).
+const pains = [
+	{
+		pain: 'Le loyer, la box, l’électricité : à ressaisir chaque mois.',
+		fix: 'Les dépenses récurrentes se génèrent toutes seules, à date fixe.',
+	},
+	{
+		pain: 'La répartition 40/40/20 des courses, à refaire à chaque fois.',
+		fix: 'Un profil de répartition se nomme, s’enregistre et se réutilise.',
+	},
+	{
+		pain: 'Quelqu’un arrive ou part en cours de mois, et tout est faussé.',
+		fix: 'Un membre a une date d’entrée et de sortie. Les calculs suivent.',
+	},
+	{
+		pain: 'N’importe qui peut modifier une vieille dépense sans laisser de trace.',
+		fix: 'Rien n’est écrasé : chaque modification est un événement horodaté.',
+	},
+];
 ---
 
 <Layout
 	title="Chaque mois, on repart à zéro"
-	description="Une application de comptes partagés pour la colocation. Rien d'autre. Pas de carte, pas de publicité, pas de banque."
+	description="L’application de comptes partagés pour la colocation. Les comptes se clôturent chaque mois au lieu de s’accumuler. Pas de carte, pas de publicité, pas de banque."
 >
 	<main>
 		<section class="hero">
-			<h1>Chaque mois, on repart à zéro.</h1>
+			<p class="eyebrow">Comptes partagés · colocations et foyers</p>
+			<h1>Les comptes de la coloc, soldés chaque&nbsp;mois.</h1>
 			<p class="tagline">
-				Une application de comptes partagés. Rien d'autre. Pas de carte, pas de publicité, pas de
-				banque.
+				Les autres applications ont été conçues pour des voyages qui se terminent. En colocation, la
+				liste grossit pendant des mois et plus personne ne sait ce qui a été réglé. Zéro clôture le
+				mois, reporte le solde, archive la période — et vous repartez d’une page propre.
 			</p>
-			<a class="cta" href={`${APP_URL}/groups/new`}>Créer un groupe</a>
+
+			<a class="cta" href={`${APP_URL}/groups/new`}>Créer un groupe gratuitement</a>
+			<p class="reassure">
+				Trois champs. Pas de compte, pas d’e-mail, pas de carte bancaire.<br />
+				Les autres membres rejoignent avec un lien — rien à installer.
+			</p>
+
+			<!-- Le « moment produit » : la clôture. Rendu en HTML/CSS et non en image :
+			     le site vitrine n’expédie aucun JS et chaque page pèse quelques Ko. -->
+			<figure
+				class="shot"
+				aria-label="Exemple : la clôture d’un mois remet les soldes à zéro et archive la période."
+			>
+				<div class="panel">
+					<header class="panel-head">
+						<span class="month">Mars</span>
+						<span class="tag tag-open">En cours</span>
+					</header>
+					<ul class="rows">
+						<li><span>Camille</span><b class="pos">+ 84,20 €</b></li>
+						<li><span>Ilyes</span><b class="neg">− 51,60 €</b></li>
+						<li><span>Sarah</span><b class="neg">− 32,60 €</b></li>
+					</ul>
+					<p class="panel-foot">3 remboursements pour tout solder</p>
+				</div>
+
+				<div class="arrow" aria-hidden="true">
+					<span>Clôturer</span>
+					<svg viewBox="0 0 40 12" width="40" height="12" focusable="false">
+						<path
+							d="M0 6h33M28 1l6 5-6 5"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="1.5"
+							stroke-linecap="round"
+							stroke-linejoin="round"></path>
+					</svg>
+				</div>
+
+				<div class="panel">
+					<header class="panel-head">
+						<span class="month">Avril</span>
+						<span class="tag tag-new">Nouveau</span>
+					</header>
+					<ul class="rows">
+						<li><span>Camille</span><b class="zero">0,00 €</b></li>
+						<li><span>Ilyes</span><b class="zero">0,00 €</b></li>
+						<li><span>Sarah</span><b class="zero">0,00 €</b></li>
+					</ul>
+					<p class="panel-foot">Mars archivé, exportable, non modifiable</p>
+				</div>
+			</figure>
 		</section>
 
-		<section class="features">
-			<article>
-				<h2>Fait pour la colocation</h2>
-				<p>
-					Un seul membre suffit pour faire fonctionner le groupe. Les autres n'ont ni compte à
-					créer, ni application à installer — un simple lien suffit.
-				</p>
-			</article>
-			<article>
-				<h2>On repart vraiment à zéro</h2>
-				<p>
-					Clôturez le mois, archivez les soldes, repartez avec un solde reporté propre. Fini les
-					totaux qu'on ne peut jamais arrêter.
-				</p>
-			</article>
-			<article>
-				<h2>Vos données ne sont jamais prises en otage</h2>
-				<p>
-					Lecture, export intégral et suppression restent gratuits à vie, pour tout le monde.
-					<a href="/pourquoi-pas-de-publicite">Pourquoi pas de publicité →</a>
-				</p>
-			</article>
+		<section class="pains" aria-labelledby="pains-title">
+			<h2 id="pains-title">Ce que la vie commune casse dans les autres applications</h2>
+			<ul>
+				{
+					pains.map((item) => (
+						<li>
+							<p class="pain">{item.pain}</p>
+							<p class="fix">{item.fix}</p>
+						</li>
+					))
+				}
+			</ul>
+		</section>
+
+		<section class="honesty" aria-labelledby="honesty-title">
+			<h2 id="honesty-title">Ce qui est gratuit, et ce qui ne l’est pas</h2>
+			<div class="cols">
+				<div>
+					<h3>Gratuit, sans limite de temps ni de membres</h3>
+					<ul class="check">
+						<li>Créer un groupe et inviter qui vous voulez</li>
+						<li>Ajouter des dépenses, tous modes de répartition</li>
+						<li>Voir les soldes et solder les comptes</li>
+						<li>Exporter et supprimer toutes vos données</li>
+					</ul>
+				</div>
+				<div>
+					<h3>Abonnement du groupe — {monthly} € par mois</h3>
+					<ul class="plus">
+						<li>Dépenses récurrentes automatiques</li>
+						<li>Clôture de période et archives</li>
+						<li>Profils de répartition mémorisés</li>
+						<li>Exports détaillés (CSV, PDF)</li>
+					</ul>
+				</div>
+			</div>
+			<p class="note">
+				C’est le <strong>groupe</strong> qui est abonné, pas vous : une seule personne paie, tout le
+				monde en profite — et l’abonnement peut être ajouté comme une dépense partagée dans
+				l’application, ce qui le ramène à quelques euros par personne et par an.
+				<a href="/tarifs">Voir les trois formules →</a>
+			</p>
+		</section>
+
+		<section class="creed" aria-labelledby="creed-title">
+			<h2 id="creed-title">Une application de comptes partagés. Rien d’autre.</h2>
+			<p>
+				Pas de carte, pas de publicité, pas de banque. Vos données ne sont jamais prises en otage :
+				la lecture, l’export intégral et la suppression restent gratuits à vie, pour tout le monde,
+				abonnés ou non.
+			</p>
+			<a class="link" href="/pourquoi-pas-de-publicite">Nos cinq règles non négociables →</a>
 		</section>
 
 		<section class="cta-bottom">
+			<h2>Le mois en cours a déjà commencé.</h2>
 			<a class="cta" href={`${APP_URL}/groups/new`}>Créer un groupe gratuitement</a>
-			<a class="secondary" href="/tarifs">Voir les tarifs</a>
+			<p class="reassure">Pas de compte, pas de carte. Vous pouvez tout supprimer en un geste.</p>
 		</section>
 	</main>
 
 	<style>
 		main {
-			max-width: 40rem;
+			max-width: 54rem;
 			margin: 0 auto;
 			padding: 0 1.5rem 4rem;
 		}
 
+		h1,
+		h2,
+		h3 {
+			letter-spacing: -0.02em;
+			text-wrap: balance;
+		}
+
+		/* ---------- Hero ---------- */
+
 		.hero {
 			text-align: center;
-			padding: 2rem 0 3rem;
+			padding: 1.5rem 0 1rem;
+		}
+
+		.eyebrow {
+			font-size: 0.8rem;
+			font-weight: 600;
+			letter-spacing: 0.06em;
+			text-transform: uppercase;
+			color: var(--accent);
+			margin: 0 0 1rem;
 		}
 
 		h1 {
-			font-size: 2rem;
-			margin-bottom: 0.75rem;
+			font-size: clamp(2rem, 6vw, 3.1rem);
+			line-height: 1.08;
+			margin: 0 0 1rem;
 		}
 
 		.tagline {
-			color: #444;
-			font-size: 1.1rem;
-			max-width: 32rem;
-			margin: 0 auto 1.5rem;
+			color: var(--muted);
+			font-size: 1.05rem;
+			line-height: 1.6;
+			max-width: 34rem;
+			margin: 0 auto 1.75rem;
 		}
 
 		.cta {
 			display: inline-block;
-			padding: 0.75rem 1.5rem;
-			background: #111;
-			color: #fff;
-			border-radius: 0.5rem;
+			padding: 0.85rem 1.6rem;
+			background: var(--accent);
+			color: var(--surface);
+			border-radius: 0.6rem;
 			text-decoration: none;
 			font-size: 1.05rem;
+			font-weight: 600;
+			box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
 		}
 
-		.features {
-			display: grid;
-			gap: 1.5rem;
-			margin: 2rem 0;
+		.cta:hover,
+		.cta:focus-visible {
+			background: var(--accent-ink);
 		}
 
-		.features article {
-			border: 1px solid #eee;
-			border-radius: 0.6rem;
-			padding: 1.25rem 1.5rem;
+		.reassure {
+			color: var(--faint);
+			font-size: 0.875rem;
+			line-height: 1.55;
+			margin: 0.9rem 0 0;
 		}
 
-		.features h2 {
-			font-size: 1.05rem;
-			margin: 0 0 0.4rem;
+		/* ---------- Capture produit ---------- */
+
+		.shot {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			justify-content: center;
+			gap: 1rem;
+			margin: 3rem 0 0;
 		}
 
-		.features p {
-			color: #444;
+		.panel {
+			flex: 1 1 15rem;
+			max-width: 20rem;
+			text-align: left;
+			border: 1px solid var(--line);
+			border-radius: 0.75rem;
+			background: var(--surface);
+			padding: 1rem 1.1rem;
+			box-shadow: 0 1px 3px rgb(0 0 0 / 0.05);
+		}
+
+		.panel-head {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 0.5rem;
+			margin-bottom: 0.75rem;
+		}
+
+		.month {
+			font-weight: 700;
+		}
+
+		.tag {
+			font-size: 0.7rem;
+			font-weight: 600;
+			padding: 0.15rem 0.45rem;
+			border-radius: 0.3rem;
+		}
+
+		.tag-open {
+			background: var(--surface-3);
+			color: var(--muted);
+		}
+
+		.tag-new {
+			background: var(--accent-soft);
+			color: var(--accent);
+		}
+
+		.rows {
+			list-style: none;
 			margin: 0;
+			padding: 0;
+			font-size: 0.95rem;
+		}
+
+		.rows li {
+			display: flex;
+			justify-content: space-between;
+			gap: 1rem;
+			padding: 0.4rem 0;
+			border-top: 1px solid var(--line);
+		}
+
+		.rows b {
+			font-variant-numeric: tabular-nums;
+		}
+
+		.pos {
+			color: var(--accent);
+		}
+
+		.neg {
+			color: var(--danger);
+		}
+
+		.zero {
+			color: var(--faint);
+		}
+
+		.panel-foot {
+			color: var(--faint);
+			font-size: 0.8rem;
+			margin: 0.75rem 0 0;
+		}
+
+		.arrow {
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			gap: 0.3rem;
+			color: var(--accent);
+			font-size: 0.8rem;
+			font-weight: 600;
+		}
+
+		/* ---------- Douleurs ---------- */
+
+		.pains {
+			margin: 4rem 0 0;
+		}
+
+		.pains h2,
+		.honesty h2 {
+			font-size: 1.5rem;
+			margin: 0 0 1.5rem;
+		}
+
+		.pains ul {
+			list-style: none;
+			margin: 0;
+			padding: 0;
+			display: grid;
+			gap: 1rem;
+			grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+		}
+
+		.pains li {
+			border: 1px solid var(--line);
+			border-radius: 0.7rem;
+			padding: 1.1rem 1.25rem;
+		}
+
+		.pain {
+			margin: 0 0 0.6rem;
+			color: var(--faint);
+			line-height: 1.5;
+			text-decoration: line-through;
+			text-decoration-color: var(--line-strong);
+		}
+
+		.fix {
+			margin: 0;
+			color: var(--ink);
+			font-weight: 600;
 			line-height: 1.5;
 		}
 
-		.features a {
-			color: #111;
+		/* ---------- Gratuit / payant ---------- */
+
+		.honesty {
+			margin: 4rem 0 0;
+			border: 1px solid var(--line);
+			border-radius: 0.8rem;
+			padding: 1.75rem;
 		}
+
+		.cols {
+			display: grid;
+			gap: 1.75rem;
+			grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+		}
+
+		.cols h3 {
+			font-size: 1rem;
+			margin: 0 0 0.75rem;
+		}
+
+		.check,
+		.plus {
+			list-style: none;
+			margin: 0;
+			padding: 0;
+			color: var(--muted);
+			line-height: 1.5;
+		}
+
+		.check li,
+		.plus li {
+			padding: 0.3rem 0 0.3rem 1.5rem;
+			position: relative;
+		}
+
+		.check li::before {
+			content: '✓';
+			color: var(--accent);
+			font-weight: 700;
+			position: absolute;
+			left: 0;
+		}
+
+		.plus li::before {
+			content: '+';
+			color: var(--faint);
+			font-weight: 700;
+			position: absolute;
+			left: 0;
+		}
+
+		.note {
+			color: var(--muted);
+			line-height: 1.6;
+			font-size: 0.95rem;
+			margin: 1.75rem 0 0;
+			padding-top: 1.25rem;
+			border-top: 1px solid var(--line);
+		}
+
+		.note a,
+		.link {
+			color: var(--accent);
+			font-weight: 600;
+			text-decoration: none;
+		}
+
+		.note a:hover,
+		.link:hover {
+			text-decoration: underline;
+		}
+
+		/* ---------- Principes ---------- */
+
+		.creed {
+			margin: 4rem 0 0;
+			text-align: center;
+		}
+
+		.creed h2 {
+			font-size: 1.5rem;
+			margin: 0 0 0.75rem;
+		}
+
+		.creed p {
+			color: var(--muted);
+			line-height: 1.6;
+			max-width: 34rem;
+			margin: 0 auto 1rem;
+		}
+
+		/* ---------- CTA final ---------- */
 
 		.cta-bottom {
+			margin: 4rem 0 0;
+			padding: 2.5rem 1.5rem;
 			text-align: center;
-			margin-top: 2.5rem;
-			display: flex;
-			flex-direction: column;
-			gap: 0.75rem;
-			align-items: center;
+			background: var(--surface-2);
+			border: 1px solid var(--line);
+			border-radius: 0.8rem;
 		}
 
-		.secondary {
-			color: #666;
-			text-decoration: none;
-			font-size: 0.9rem;
+		.cta-bottom h2 {
+			font-size: 1.5rem;
+			margin: 0 0 1.25rem;
 		}
 	</style>
 </Layout>

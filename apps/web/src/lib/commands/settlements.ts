@@ -1,4 +1,5 @@
-import { generateEventId, money, type WireEvent } from '@zero/core';
+import { generateEventId,
+  generateId, money, type WireEvent } from '@zero/core';
 import { enqueueEvent } from '../sync.js';
 import { replayGroup } from '../replay.js';
 
@@ -17,7 +18,7 @@ export async function recordSettlement(
     id: generateEventId(),
     type: 'settlement.created',
     clientTs: new Date().toISOString(),
-    payload: { v: 1, settlementId: crypto.randomUUID(), fromMemberId, toMemberId, amount: amountCents },
+    payload: { v: 1, settlementId: generateId(), fromMemberId, toMemberId, amount: amountCents },
   };
 
   await enqueueEvent(groupId, event);

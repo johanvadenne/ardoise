@@ -14,6 +14,9 @@ const emptyProjections: SerializedProjections = {
   splitProfiles: [],
   attachments: [],
   periods: [],
+  deposits: [],
+  contributions: [],
+  fundCalls: [],
 };
 
 function fakeApi(overrides: Partial<SyncApi> = {}): SyncApi {
@@ -116,7 +119,18 @@ describe('syncGroup', () => {
     const groupId = 'g1';
     const projections: SerializedProjections = {
       ...emptyProjections,
-      members: [{ memberId: 'm1', name: 'Alice', removed: false }],
+      members: [
+        {
+          memberId: 'm1',
+          name: 'Alice',
+          removed: false,
+          notificationLevel: 'all',
+          weights: [],
+          periods: [],
+          joinedOn: null,
+          leftOn: null,
+        },
+      ],
     };
     const api = fakeApi({ fetchSnapshot: vi.fn(async () => ({ seq: 5, projections })) });
 

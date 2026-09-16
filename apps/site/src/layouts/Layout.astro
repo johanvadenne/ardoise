@@ -23,14 +23,20 @@ const nav = [
 		<title>{title} — Zéro</title>
 		<meta name="description" content={description} />
 		<link rel="icon" href="/favicon.svg" />
+		<meta name="theme-color" media="(prefers-color-scheme: light)" content="#fafafa" />
+		<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1011" />
 	</head>
 	<body>
 		<header>
-			<a class="brand" href="/">Zéro</a>
+			<a class="brand" href="/">
+				<span class="mark" aria-hidden="true">0</span>
+				Zéro
+			</a>
 			<nav>
 				{nav.map((item) => (
 					<a href={item.href}>{item.label}</a>
 				))}
+				<a class="nav-cta" href={`${APP_URL}/groups/new`}>Créer un groupe</a>
 			</nav>
 		</header>
 
@@ -46,13 +52,85 @@ const nav = [
 		</footer>
 
 		<style>
+			/**
+			 * Mêmes variables, mêmes valeurs que `apps/web/src/app.css`. Le site et
+			 * l'application sont deux projets séparés (section 9 du doc produit) et
+			 * ne peuvent pas partager une feuille de style, mais ils ne doivent pas
+			 * pour autant paraître venir de deux produits différents.
+			 *
+			 * Elles vivaient jusqu'ici en double, recopiées dans le `<style>` de
+			 * `index.astro` et dans celui de `tarifs.astro` — deux endroits à tenir
+			 * synchronisés à la main, et deux pages (contact, publicité) qui n'y
+			 * avaient pas droit du tout.
+			 */
+			:global(:root) {
+				--ink: #111111;
+				--ink-2: #333333;
+				--muted: #555555;
+				--faint: #666666;
+
+				--surface: #ffffff;
+				--surface-2: #fafafa;
+				--surface-3: #f4f4f5;
+				--line: #e5e5e5;
+				--line-strong: #d4d4d4;
+
+				--accent: #0d7a5f;
+				--accent-ink: #0a5f4a;
+				--accent-soft: #eaf6f1;
+
+				--danger: #b00020;
+				--danger-soft: #fdf2f2;
+
+				--r-sm: 0.375rem;
+				--r: 0.5rem;
+				--r-lg: 0.75rem;
+				--r-full: 999px;
+
+				--tap: 2.75rem;
+
+				color-scheme: light;
+			}
+
+			@media (prefers-color-scheme: dark) {
+				:global(:root) {
+					--ink: #f2f2f2;
+					--ink-2: #dcdcdc;
+					--muted: #a8a8a8;
+					--faint: #9a9a9a;
+
+					--surface: #17181a;
+					--surface-2: #0f1011;
+					--surface-3: #232527;
+					--line: #2c2e31;
+					--line-strong: #3d4044;
+
+					--accent: #3ec99c;
+					--accent-ink: #6fdcb8;
+					--accent-soft: #16332a;
+
+					--danger: #ff8078;
+					--danger-soft: #2a1618;
+
+					color-scheme: dark;
+				}
+			}
+
 			:global(html) {
-				font-family: system-ui, sans-serif;
-				color: #111;
+				font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+				color: var(--ink);
+				background: var(--surface);
+				-webkit-text-size-adjust: 100%;
 			}
 
 			:global(body) {
 				margin: 0;
+			}
+
+			:global(h1, h2, h3) {
+				letter-spacing: -0.015em;
+				line-height: 1.2;
+				text-wrap: balance;
 			}
 
 			header {
@@ -63,38 +141,76 @@ const nav = [
 				gap: 1rem;
 				max-width: 48rem;
 				margin: 0 auto;
-				padding: 1.5rem;
+				padding: 1.25rem 1.5rem;
 			}
 
 			.brand {
+				display: inline-flex;
+				align-items: center;
+				gap: 0.5rem;
 				font-weight: 700;
 				font-size: 1.25rem;
-				color: #111;
+				color: var(--ink);
 				text-decoration: none;
+			}
+
+			/* Le même rond « 0 » que la page d'accueil de l'application : c'est le
+			   seul signe visuel qui relie les deux surfaces du produit. */
+			.mark {
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				width: 1.9rem;
+				height: 1.9rem;
+				border-radius: var(--r-full);
+				background: var(--accent);
+				color: var(--surface);
+				font-size: 1.05rem;
+				line-height: 1;
 			}
 
 			nav {
 				display: flex;
 				flex-wrap: wrap;
-				gap: 1.25rem;
+				align-items: center;
+				gap: 0.5rem 1.25rem;
 			}
 
 			nav a {
-				color: #444;
+				color: var(--ink-2);
 				text-decoration: none;
 				font-size: 0.95rem;
 			}
 
 			nav a:hover,
 			nav a:focus-visible {
-				color: #111;
+				color: var(--ink);
+			}
+
+			/* Le seul CTA présent sur toutes les pages : on ne compte jamais sur le
+			   fait que le visiteur remonte en haut de page pour trouver un bouton. */
+			.nav-cta {
+				display: inline-flex;
+				align-items: center;
+				min-height: 2.25rem;
+				padding: 0.4rem 0.9rem;
+				border-radius: var(--r);
+				background: var(--accent);
+				color: var(--surface);
+				font-weight: 600;
+			}
+
+			.nav-cta:hover,
+			.nav-cta:focus-visible {
+				background: var(--accent-ink);
+				color: var(--surface);
 			}
 
 			footer {
 				max-width: 48rem;
 				margin: 3rem auto 0;
 				padding: 1.5rem;
-				border-top: 1px solid #eee;
+				border-top: 1px solid var(--line);
 			}
 
 			footer p {
@@ -106,14 +222,20 @@ const nav = [
 			}
 
 			footer a {
-				color: #666;
+				color: var(--faint);
 				text-decoration: none;
+			}
+
+			footer a:hover {
+				color: var(--ink);
+				text-decoration: underline;
 			}
 
 			:global(a:focus-visible),
 			:global(button:focus-visible) {
-				outline: 2px solid #111;
+				outline: 2px solid var(--accent);
 				outline-offset: 2px;
+				border-radius: var(--r-sm);
 			}
 		</style>
 	</body>

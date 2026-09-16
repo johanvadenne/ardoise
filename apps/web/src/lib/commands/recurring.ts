@@ -1,5 +1,6 @@
 import {
   generateEventId,
+  generateId,
   splitInputFromJSON,
   splitInputToJSON,
   type MemberId,
@@ -28,7 +29,7 @@ async function enqueueAndRefresh(groupId: string, event: WireEvent): Promise<voi
 }
 
 export async function createRecurring(groupId: string, input: RecurringInput): Promise<string> {
-  const recurringId = crypto.randomUUID();
+  const recurringId = generateId();
   await enqueueAndRefresh(groupId, {
     id: generateEventId(),
     type: 'recurring.created',

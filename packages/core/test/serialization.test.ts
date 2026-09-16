@@ -105,7 +105,10 @@ describe('projectionsToJSON', () => {
         expenseId: 'e1',
         label: 'Courses',
         date: '2026-01-01',
-        payerId: 'alice',
+        // L'événement d'origine est en v1 : le rejeu le normalise en une avance
+        // unique couvrant tout le montant, et c'est cette forme qui est
+        // sérialisée. Le journal, lui, garde sa v1 intacte.
+        payers: { alice: 1000 },
         amount: 1000,
         shares: { alice: 500, bob: 500 },
       },
@@ -147,6 +150,9 @@ describe('projectionsToJSON', () => {
       splitProfiles: [],
       attachments: [],
       periods: [],
+      deposits: [],
+      contributions: [],
+      fundCalls: [],
     });
   });
 });
