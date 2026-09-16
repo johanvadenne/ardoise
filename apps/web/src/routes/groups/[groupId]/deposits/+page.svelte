@@ -110,7 +110,7 @@
 </script>
 
 <svelte:head>
-	<title>Dépôts de garantie — Zéro</title>
+	<title>Dépôts de garantie — Ardoise</title>
 </svelte:head>
 
 <main class="page">

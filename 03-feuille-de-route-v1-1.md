@@ -1,4 +1,4 @@
-# Zéro — Feuille de route V1.1
+# Ardoise — Feuille de route V1.1
 
 > À lire après `02-feuille-de-route.md`. Ne s'ouvre qu'une fois la V1 publiée et le mois d'observation terminé.
 

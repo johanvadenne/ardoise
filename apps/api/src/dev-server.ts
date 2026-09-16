@@ -33,5 +33,5 @@ const app = createApp({
 });
 
 serve({ fetch: app.fetch, port }, (info) => {
-  console.log(`Zéro API (in-memory, dev only) listening on http://localhost:${info.port}`);
+  console.log(`Ardoise API (in-memory, dev only) listening on http://localhost:${info.port}`);
 });

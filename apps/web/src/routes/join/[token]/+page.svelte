@@ -55,7 +55,7 @@
 </script>
 
 <svelte:head>
-	<title>Rejoindre un groupe — Zéro</title>
+	<title>Rejoindre un groupe — Ardoise</title>
 </svelte:head>
 
 <main class="page">

@@ -16,14 +16,14 @@
 </script>
 
 <svelte:head>
-	<title>Zéro</title>
+	<title>Ardoise</title>
 </svelte:head>
 
 <main class="page">
 	<header class="brand">
 		<span class="mark" aria-hidden="true">0</span>
 		<div>
-			<h1>Zéro</h1>
+			<h1>Ardoise</h1>
 			<p class="slogan">Chaque mois, on repart à zéro.</p>
 		</div>
 	</header>

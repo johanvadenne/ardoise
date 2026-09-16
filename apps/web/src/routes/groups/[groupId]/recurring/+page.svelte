@@ -211,7 +211,7 @@
 </script>
 
 <svelte:head>
-	<title>Dépenses récurrentes — Zéro</title>
+	<title>Dépenses récurrentes — Ardoise</title>
 </svelte:head>
 
 <main class="page">
@@ -221,7 +221,7 @@
 	</h1>
 	<p class="lede">
 		Loyer, box internet, électricité : saisis une fois, générés automatiquement chaque mois. Un
-		montant qui change tous les mois se marque « variable » — Zéro vous demandera de le confirmer au
+		montant qui change tous les mois se marque « variable » — Ardoise vous demandera de le confirmer au
 		lieu de l'inventer.
 		{#if !entitled}
 			<a href="/groups/{groupId}/pricing">En créer une fait partie de l'abonnement.</a>

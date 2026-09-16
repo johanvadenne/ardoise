@@ -1,12 +1,12 @@
 <svelte:head>
-	<title>Mentions légales — Zéro</title>
+	<title>Mentions légales — Ardoise</title>
 </svelte:head>
 
 <h1>Mentions légales</h1>
 
 <h2>Éditeur du site</h2>
 <p>
-	Zéro est édité par <span class="placeholder">[À REMPLIR — nom et prénom ou raison sociale]</span>,
+	Ardoise est édité par <span class="placeholder">[À REMPLIR — nom et prénom ou raison sociale]</span>,
 	<span class="placeholder">[À REMPLIR — statut, ex. micro-entrepreneur]</span>, immatriculé(e) sous le
 	numéro SIRET <span class="placeholder">[À REMPLIR]</span>.
 </p>
@@ -26,7 +26,7 @@
 
 <h2>Propriété intellectuelle</h2>
 <p>
-	L'ensemble des éléments du site Zéro (textes, code, marque, logo) est protégé par le droit de la
+	L'ensemble des éléments du site Ardoise (textes, code, marque, logo) est protégé par le droit de la
 	propriété intellectuelle. Toute reproduction non autorisée est interdite.
 </p>
 

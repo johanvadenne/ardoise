@@ -66,7 +66,7 @@
 </script>
 
 <svelte:head>
-	<title>Créer un groupe — Zéro</title>
+	<title>Créer un groupe — Ardoise</title>
 </svelte:head>
 
 <main class="page">
@@ -81,7 +81,7 @@
 				stroke-linejoin="round"
 			/>
 		</svg>
-		Zéro
+		Ardoise
 	</a>
 
 	<h1>Créer un groupe</h1>

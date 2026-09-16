@@ -126,7 +126,7 @@
 </script>
 
 <svelte:head>
-	<title>Dupliquer le groupe — Zéro</title>
+	<title>Dupliquer le groupe — Ardoise</title>
 </svelte:head>
 
 <main class="page">

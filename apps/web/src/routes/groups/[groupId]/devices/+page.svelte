@@ -113,7 +113,7 @@
 </script>
 
 <svelte:head>
-	<title>Appareils — Zéro</title>
+	<title>Appareils — Ardoise</title>
 </svelte:head>
 
 <main class="page">

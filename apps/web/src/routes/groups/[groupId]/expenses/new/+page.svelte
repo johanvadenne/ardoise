@@ -120,7 +120,7 @@
 </script>
 
 <svelte:head>
-	<title>Ajouter une dépense — Zéro</title>
+	<title>Ajouter une dépense — Ardoise</title>
 </svelte:head>
 
 <main class="page">

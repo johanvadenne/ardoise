@@ -24,8 +24,8 @@ export default defineConfig({
 				navigateFallback: '/',
 			},
 			manifest: {
-				name: 'Zéro',
-				short_name: 'Zéro',
+				name: 'Ardoise',
+				short_name: 'Ardoise',
 				description: 'Chaque mois, on repart à zéro.',
 				// Sans ça le manifeste sort en `"lang":"en"` par défaut, exactement
 				// comme le `<html lang="en">` laissé par le scaffold initial.

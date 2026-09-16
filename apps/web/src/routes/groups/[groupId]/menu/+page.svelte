@@ -114,7 +114,7 @@
 </script>
 
 <svelte:head>
-	<title>Plus — Zéro</title>
+	<title>Plus — Ardoise</title>
 </svelte:head>
 
 <main class="page">

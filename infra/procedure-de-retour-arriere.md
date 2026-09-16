@@ -67,7 +67,7 @@ Un seul suffit.
    `apps/web/src/lib/replay.ts` rend inutilisable tout cache d'une autre forme :
    **revenir en arrière suppose donc de redescendre aussi ce numéro**, sinon les
    appareils garderont un cache que l'ancienne version ne sait pas relire.
-6. **Revérifier les soldes** contre la référence. Zéro écart toléré.
+6. **Revérifier les soldes** contre la référence. Ardoise écart toléré.
 
 ## Après
 

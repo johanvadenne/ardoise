@@ -282,7 +282,7 @@
 </script>
 
 <svelte:head>
-	<title>Membres — Zéro</title>
+	<title>Membres — Ardoise</title>
 </svelte:head>
 
 <main class="page">

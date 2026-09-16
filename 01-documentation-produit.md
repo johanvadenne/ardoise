@@ -1,6 +1,6 @@
-# Zéro — Documentation produit et technique
+# Ardoise — Documentation produit et technique
 
-> Nom de code provisoire : **Zéro**. Remplacer partout le jour où le nom définitif est choisi.
+> Nom de code provisoire : **Ardoise**. Remplacer partout le jour où le nom définitif est choisi.
 
 **Slogan : « Chaque mois, on repart à zéro. »**
 
@@ -17,7 +17,7 @@
 | **Modèle** | Gratuit pour l'usage ponctuel, abonnement pour l'usage continu, payé par une seule personne du groupe |
 | **Forme** | Application web installable (PWA), puis stores via Capacitor |
 
-**Pitch en trois phrases.** Les applications de partage de dépenses sont conçues pour des voyages qui se terminent. En colocation, la liste grossit pendant des mois, personne ne sait plus ce qui a été soldé, et les comptes deviennent une source de tension. Zéro clôture les comptes chaque mois, reporte le solde, archive la période, et vous repartez d'une page propre.
+**Pitch en trois phrases.** Les applications de partage de dépenses sont conçues pour des voyages qui se terminent. En colocation, la liste grossit pendant des mois, personne ne sait plus ce qui a été soldé, et les comptes deviennent une source de tension. Ardoise clôture les comptes chaque mois, reporte le solde, archive la période, et vous repartez d'une page propre.
 
 ---
 

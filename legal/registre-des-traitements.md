@@ -1,4 +1,4 @@
-# Registre des traitements RGPD — Zéro
+# Registre des traitements RGPD — Ardoise
 
 **Statut : brouillon.** Ce document est un point de départ structurel, pas un registre finalisé. Les
 champs marqués `[À REMPLIR]` doivent être complétés avec les informations réelles avant l'ouverture du
@@ -37,7 +37,7 @@ documentation de la CNIL pour une TPE). Document interne — ne pas publier sur 
 - **Personnes concernées** : groupes ayant souscrit un abonnement.
 - **Destinataires** : Stripe (sous-traitant, traitement des paiements).
 - **Durée de conservation** : durée de l'abonnement, plus `[À REMPLIR — durée légale de conservation des données de facturation, généralement 10 ans côté comptable]`.
-- **Mesures de sécurité** : aucune donnée de paiement stockée côté Zéro ; délégation intégrale à Stripe.
+- **Mesures de sécurité** : aucune donnée de paiement stockée côté Ardoise ; délégation intégrale à Stripe.
 
 ## Traitement 4 — Sauvegardes
 

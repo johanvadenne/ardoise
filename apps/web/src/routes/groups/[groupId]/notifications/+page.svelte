@@ -112,7 +112,7 @@
 </script>
 
 <svelte:head>
-	<title>Notifications — Zéro</title>
+	<title>Notifications — Ardoise</title>
 </svelte:head>
 
 <main class="page">

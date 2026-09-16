@@ -131,7 +131,7 @@
 </script>
 
 <svelte:head>
-	<title>Dépenses — Zéro</title>
+	<title>Dépenses — Ardoise</title>
 </svelte:head>
 
 <main class="page">

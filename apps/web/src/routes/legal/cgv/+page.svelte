@@ -1,12 +1,12 @@
 <svelte:head>
-	<title>CGV — Zéro</title>
+	<title>CGV — Ardoise</title>
 </svelte:head>
 
 <h1>Conditions générales de vente</h1>
 
 <h2>1. Objet</h2>
 <p>
-	Les présentes conditions générales de vente (CGV) s'appliquent à l'abonnement payant Zéro, souscrit
+	Les présentes conditions générales de vente (CGV) s'appliquent à l'abonnement payant Ardoise, souscrit
 	par un groupe pour débloquer les fonctions décrites sur la page tarifs (dépenses récurrentes
 	automatiques, profils de répartition personnalisés, clôture de période, exports détaillés).
 </p>

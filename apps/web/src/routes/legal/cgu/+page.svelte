@@ -1,12 +1,12 @@
 <svelte:head>
-	<title>CGU — Zéro</title>
+	<title>CGU — Ardoise</title>
 </svelte:head>
 
 <h1>Conditions générales d'utilisation</h1>
 
 <h2>1. Objet</h2>
 <p>
-	Zéro est une application de gestion de dépenses partagées, permettant à un groupe de personnes
+	Ardoise est une application de gestion de dépenses partagées, permettant à un groupe de personnes
 	(colocation, couple, projet commun...) de suivre ses dépenses communes, de calculer les soldes
 	entre membres et de simplifier les remboursements. Les présentes conditions générales
 	d'utilisation (CGU) régissent l'accès et l'utilisation du service.
@@ -37,7 +37,7 @@
 
 <h2>5. Responsabilité</h2>
 <p>
-	Zéro est un outil d'aide au suivi de dépenses partagées, pas un service de conseil financier,
+	Ardoise est un outil d'aide au suivi de dépenses partagées, pas un service de conseil financier,
 	comptable ou juridique. Les calculs de soldes et de remboursements sont fournis à titre indicatif ;
 	l'éditeur ne saurait être tenu responsable des décisions financières prises par les utilisateurs sur
 	la base de ces informations.

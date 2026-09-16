@@ -65,7 +65,7 @@ describe('setMemberWeight (V2, lot B1)', () => {
   });
 
   /**
-   * Le poids est un rapport, jamais une somme. Zéro ou négatif ne veut rien
+   * Le poids est un rapport, jamais une somme. Ardoise ou négatif ne veut rien
    * dire — et laisser passer un zéro ferait diviser par zéro plus loin.
    */
   it('refuses a zero, negative or non-finite weight, writing nothing', async () => {

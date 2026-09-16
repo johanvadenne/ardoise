@@ -1,4 +1,4 @@
-# Zéro — Feuille de route V1.2
+# Ardoise — Feuille de route V1.2
 
 > À lire après `03-feuille-de-route-v1-1.md`.
 
@@ -249,7 +249,7 @@ Lot transversal, à faire **en premier**, pas en dernier.
 
 ## 4. Communiquer
 
-Angle : « Zéro sait maintenant représenter tout l'argent du groupe, pas seulement les dépenses partagées. »
+Angle : « Ardoise sait maintenant représenter tout l'argent du groupe, pas seulement les dépenses partagées. »
 
 - [ ] Page de nouveautés, avec l'exemple du resto payé à deux, qui parle à tout le monde
 - [ ] Email aux groupes existants

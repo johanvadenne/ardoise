@@ -184,7 +184,7 @@
 </script>
 
 <svelte:head>
-	<title>Prêts — Zéro</title>
+	<title>Prêts — Ardoise</title>
 </svelte:head>
 
 <main class="page">

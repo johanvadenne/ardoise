@@ -82,5 +82,5 @@ const app = createApp({
 });
 
 serve({ fetch: app.fetch, port }, (info) => {
-  console.log(`Zéro API listening on http://localhost:${info.port}`);
+  console.log(`Ardoise API listening on http://localhost:${info.port}`);
 });

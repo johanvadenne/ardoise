@@ -144,7 +144,7 @@
 		try {
 			await createExpense({
 				groupId,
-				label: `Abonnement Zéro (${label.toLowerCase()})`,
+				label: `Abonnement Ardoise (${label.toLowerCase()})`,
 				date: new Date().toISOString().slice(0, 10),
 				payers: new Map([[session.memberId, amountCents]]),
 				amountCents,
@@ -160,13 +160,13 @@
 </script>
 
 <svelte:head>
-	<title>Abonnement — Zéro</title>
+	<title>Abonnement — Ardoise</title>
 </svelte:head>
 
 <main class="page">
 	<h1>Abonnement du groupe</h1>
 	<p class="lede">
-		Zéro reste gratuit pour l'usage courant, et la lecture n'est jamais bloquée. L'abonnement porte
+		Ardoise reste gratuit pour l'usage courant, et la lecture n'est jamais bloquée. L'abonnement porte
 		sur le groupe, pas sur chaque personne : une seule fois pour tout le monde.
 	</p>
 
@@ -249,7 +249,7 @@
 			     d'achat. La souscription se fait sur le site, et l'application se
 			     contente ensuite de reconnaître un groupe déjà abonné. -->
 			<p class="alert alert-info store-notice">
-				L'abonnement se souscrit depuis le site de Zéro, dans un navigateur. Une fois le groupe
+				L'abonnement se souscrit depuis le site d'Ardoise, dans un navigateur. Une fois le groupe
 				abonné, cette application le reconnaîtra toute seule.
 			</p>
 		{:else}

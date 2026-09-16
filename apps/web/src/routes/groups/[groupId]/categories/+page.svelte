@@ -103,7 +103,7 @@
 </script>
 
 <svelte:head>
-	<title>Catégories — Zéro</title>
+	<title>Catégories — Ardoise</title>
 </svelte:head>
 
 <main class="page">

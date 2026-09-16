@@ -28,7 +28,7 @@ function expenseCreatedEvent(groupId: string, overrides: Partial<Record<string, 
   };
 }
 
-describe('Zéro API', () => {
+describe('Ardoise API', () => {
   let store: InMemoryEventStore;
   let inviteStore: InMemoryInviteStore;
   let app: ReturnType<typeof createApp>;

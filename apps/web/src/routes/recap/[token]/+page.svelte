@@ -55,7 +55,7 @@
 </script>
 
 <svelte:head>
-	<title>Votre récapitulatif — Zéro</title>
+	<title>Votre récapitulatif — Ardoise</title>
 	<!-- Un lien privé n'a rien à faire dans un index de moteur de recherche. -->
 	<meta name="robots" content="noindex, nofollow" />
 </svelte:head>

@@ -222,7 +222,7 @@
 </script>
 
 <svelte:head>
-	<title>{session?.groupName || 'Groupe'} — Zéro</title>
+	<title>{session?.groupName || 'Groupe'} — Ardoise</title>
 </svelte:head>
 
 <main class="page">

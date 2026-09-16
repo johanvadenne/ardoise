@@ -24,11 +24,11 @@ function renderBody(details: RenewalReminderDetails): string {
   const date = new Date(details.currentPeriodEnd).toLocaleDateString('fr-FR');
   return (
     `<p>Bonjour,</p>` +
-    `<p>L'abonnement ${PLAN_LABELS[details.plan]} du groupe « ${details.groupName} » sur Zéro ` +
+    `<p>L'abonnement ${PLAN_LABELS[details.plan]} du groupe « ${details.groupName} » sur Ardoise ` +
     `sera renouvelé automatiquement le ${date}, pour ${formatEuros(details.amountCents)}.</p>` +
     `<p>Vous pouvez gérer ou résilier cet abonnement à tout moment depuis la page tarifs du groupe, ` +
     `en un seul geste, sans justificatif à fournir.</p>` +
-    `<p>— Zéro</p>`
+    `<p>— Ardoise</p>`
   );
 }
 
@@ -52,7 +52,7 @@ export class ResendEmailProvider implements EmailProvider {
       body: JSON.stringify({
         from: this.config.fromAddress,
         to: [to],
-        subject: `Zéro — rappel avant renouvellement de votre abonnement`,
+        subject: `Ardoise — rappel avant renouvellement de votre abonnement`,
         html: renderBody(details),
       }),
     });
@@ -72,7 +72,7 @@ export class ResendEmailProvider implements EmailProvider {
       body: JSON.stringify({
         from: this.config.fromAddress,
         to: [to],
-        subject: `Zéro — ${details.groupName}, ${formatMonth(details.month)}`,
+        subject: `Ardoise — ${details.groupName}, ${formatMonth(details.month)}`,
         html: renderRecap(details),
         // En-tête standard : les clients mail affichent alors leur propre
         // bouton de désinscription, et les filtres anti-spam cessent de
@@ -99,7 +99,7 @@ export class ResendEmailProvider implements EmailProvider {
       body: JSON.stringify({
         from: this.config.fromAddress,
         to: [to],
-        subject: `Zéro — ${details.groupName}`,
+        subject: `Ardoise — ${details.groupName}`,
         html:
           `<p>Bonjour ${details.memberName},</p>` +
           `<p>Aucune dépense de votre part n'a été enregistrée dans « ${details.groupName} » ` +
@@ -139,7 +139,7 @@ export class ResendEmailProvider implements EmailProvider {
       body: JSON.stringify({
         from: this.config.fromAddress,
         to: [to],
-        subject: `Zéro — ${details.callLabel}`,
+        subject: `Ardoise — ${details.callLabel}`,
         html:
           `<p>Bonjour ${details.memberName},</p>` +
           `<p>Pour « ${details.callLabel} » dans « ${details.groupName} », il reste ` +

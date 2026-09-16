@@ -60,7 +60,7 @@
 </script>
 
 <svelte:head>
-	<title>Paramètres — Zéro</title>
+	<title>Paramètres — Ardoise</title>
 </svelte:head>
 
 <main class="page">

@@ -211,7 +211,7 @@
 </script>
 
 <svelte:head>
-	<title>Contributions — Zéro</title>
+	<title>Contributions — Ardoise</title>
 </svelte:head>
 
 <main class="page">

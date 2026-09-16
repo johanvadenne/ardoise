@@ -184,7 +184,7 @@
 </script>
 
 <svelte:head>
-	<title>Appels de fonds — Zéro</title>
+	<title>Appels de fonds — Ardoise</title>
 </svelte:head>
 
 <main class="page">

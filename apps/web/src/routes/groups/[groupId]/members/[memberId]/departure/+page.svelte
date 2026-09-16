@@ -120,7 +120,7 @@
 </script>
 
 <svelte:head>
-	<title>Solde de tout compte — {member?.name ?? 'Membre'} — Zéro</title>
+	<title>Solde de tout compte — {member?.name ?? 'Membre'} — Ardoise</title>
 </svelte:head>
 
 <main class="page">

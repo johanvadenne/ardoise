@@ -84,7 +84,7 @@
 </script>
 
 <svelte:head>
-	<title>Votre IBAN — Zéro</title>
+	<title>Votre IBAN — Ardoise</title>
 </svelte:head>
 
 <main class="page">

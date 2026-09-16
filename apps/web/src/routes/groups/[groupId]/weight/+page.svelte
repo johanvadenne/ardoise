@@ -115,7 +115,7 @@
 </script>
 
 <svelte:head>
-	<title>Ma part — Zéro</title>
+	<title>Ma part — Ardoise</title>
 </svelte:head>
 
 <main class="page">

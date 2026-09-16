@@ -1,5 +1,5 @@
 <svelte:head>
-	<title>Politique de confidentialité — Zéro</title>
+	<title>Politique de confidentialité — Ardoise</title>
 </svelte:head>
 
 <h1>Politique de confidentialité</h1>
@@ -11,7 +11,7 @@
 </p>
 
 <h2>2. Données collectées</h2>
-<p>Zéro collecte le minimum nécessaire à son fonctionnement :</p>
+<p>Ardoise collecte le minimum nécessaire à son fonctionnement :</p>
 <ul>
 	<li>le nom que chaque membre choisit d'afficher dans son groupe ;</li>
 	<li>les dépenses, montants, dates et libellés saisis par les membres ;</li>
@@ -19,7 +19,7 @@
 	<li>un identifiant technique par appareil, permettant de reconnaître un appareil déjà lié à un groupe.</li>
 </ul>
 <p>
-	Aucune coordonnée bancaire n'est jamais stockée par Zéro : les paiements d'abonnement sont traités
+	Aucune coordonnée bancaire n'est jamais stockée par Ardoise : les paiements d'abonnement sont traités
 	directement par Stripe, qui agit comme sous-traitant pour cette seule finalité.
 </p>
 
@@ -53,7 +53,7 @@
 
 <h2>7. Cookies et traceurs</h2>
 <p>
-	Zéro n'utilise aucun cookie ni traceur publicitaire. L'application utilise uniquement un stockage
+	Ardoise n'utilise aucun cookie ni traceur publicitaire. L'application utilise uniquement un stockage
 	technique local sur l'appareil (nécessaire à son fonctionnement hors ligne), qui n'est jamais
 	transmis à des tiers à des fins de suivi.
 </p>

@@ -170,7 +170,7 @@
 </script>
 
 <svelte:head>
-	<title>{expense?.label ?? 'Dépense'} — Zéro</title>
+	<title>{expense?.label ?? 'Dépense'} — Ardoise</title>
 </svelte:head>
 
 <main class="page">

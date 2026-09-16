@@ -14,7 +14,7 @@
 				stroke-linejoin="round"
 			/>
 		</svg>
-		Zéro
+		Ardoise
 	</a>
 
 	<div class="alert alert-warn draft-notice">

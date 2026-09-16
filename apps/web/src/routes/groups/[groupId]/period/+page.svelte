@@ -174,7 +174,7 @@
 </script>
 
 <svelte:head>
-	<title>Période {selectedMonth} — Zéro</title>
+	<title>Période {selectedMonth} — Ardoise</title>
 </svelte:head>
 
 <main class="page">
