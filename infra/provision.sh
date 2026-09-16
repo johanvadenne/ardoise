@@ -20,7 +20,13 @@ if getent group docker >/dev/null 2>&1; then
 fi
 
 install -d -m 700 -o "${DEPLOY_USER}" -g "${DEPLOY_USER}" "/home/${DEPLOY_USER}/.ssh"
-echo "${SSH_PUBLIC_KEY}" >>"/home/${DEPLOY_USER}/.ssh/authorized_keys"
+# Idempotent : rejouer le provisionnement ne doit pas empiler la même clé. Un
+# `authorized_keys` qui grossit à chaque exécution devient vite illisible, et
+# on n'y repère plus la clé qu'on voulait retirer.
+touch "/home/${DEPLOY_USER}/.ssh/authorized_keys"
+if ! grep -qxF "${SSH_PUBLIC_KEY}" "/home/${DEPLOY_USER}/.ssh/authorized_keys"; then
+  echo "${SSH_PUBLIC_KEY}" >>"/home/${DEPLOY_USER}/.ssh/authorized_keys"
+fi
 chmod 600 "/home/${DEPLOY_USER}/.ssh/authorized_keys"
 chown -R "${DEPLOY_USER}:${DEPLOY_USER}" "/home/${DEPLOY_USER}/.ssh"
 
@@ -28,7 +34,16 @@ sed -i \
   -e 's/^#\?PasswordAuthentication.*/PasswordAuthentication no/' \
   -e 's/^#\?PermitRootLogin.*/PermitRootLogin no/' \
   /etc/ssh/sshd_config
-systemctl reload sshd
+# Les images de VPS déposent souvent leurs propres réglages dans
+# `sshd_config.d/`, et un fragment l'emporte sur le fichier principal : sans ce
+# contrôle, le script pourrait annoncer « mot de passe désactivé » alors qu'un
+# fragment le réactive juste après. On vérifie donc la valeur **effective**.
+if sshd -T 2>/dev/null | grep -qx 'passwordauthentication yes'; then
+  echo "ATTENTION : l'authentification par mot de passe reste active — un fichier de /etc/ssh/sshd_config.d/ l'impose." >&2
+fi
+# Sur Debian 13 l'unité s'appelle `ssh`; `sshd` n'en est qu'un alias, absent de
+# certaines images.
+systemctl reload ssh 2>/dev/null || systemctl reload sshd
 
 apt-get update
 apt-get install -y ufw fail2ban

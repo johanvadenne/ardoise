@@ -11,21 +11,23 @@
     "recurring:generate": "tsx src/recurring-cron.ts",
     "renewal:remind": "tsx src/renewal-reminder-cron.ts",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "tsx src/db/migrate.ts"
+    "db:migrate": "tsx src/db/migrate.ts",
+    "nudge:send": "tsx src/entry-reminder-cron.ts",
+    "funds:remind": "tsx src/fund-call-reminder-cron.ts"
   },
   "dependencies": {
+    "@hono/node-server": "^2.1.1",
     "@sentry/node": "^10.74.0",
     "@zero/core": "*",
-    "drizzle-orm": "^0.36.4",
+    "drizzle-orm": "^0.45.2",
     "hono": "^4.6.13",
     "pg": "^8.13.1",
-    "stripe": "^17.7.0",
-    "zod": "^3.24.1"
+    "stripe": "^22.6.2",
+    "zod": "^4.6.5"
   },
   "devDependencies": {
-    "@hono/node-server": "^1.13.7",
     "@types/pg": "^8.11.10",
-    "drizzle-kit": "^0.28.1",
+    "drizzle-kit": "^0.31.10",
     "tsx": "^4.19.2"
   }
 }

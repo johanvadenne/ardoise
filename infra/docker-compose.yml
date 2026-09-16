@@ -28,6 +28,16 @@ services:
       DATABASE_URL: postgres://zero:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/zero
       DEVICE_TOKEN_SECRET: ${DEVICE_TOKEN_SECRET:?DEVICE_TOKEN_SECRET is required}
       PORT: '3000'
+      # Sans cette clé, le stockage synchronisé d'IBAN répond 501 plutôt que
+      # d'écrire en clair. C'est le bon comportement, mais autant la fournir :
+      # elle ne coûte rien et la fonction marche.
+      IBAN_ENCRYPTION_KEY: ${IBAN_ENCRYPTION_KEY:-}
+      # Sert à bâtir les liens de consultation et de désinscription des emails.
+      # Absente, ces liens sortent relatifs, donc inutilisables dans un mail.
+      PUBLIC_APP_URL: https://${DOMAIN:?DOMAIN is required}
+      # Doit correspondre au volume monté ci-dessous, sinon les justificatifs
+      # sont écrits dans le conteneur et disparaissent au redémarrage.
+      ATTACHMENTS_DIR: /data/attachments
     depends_on:
       postgres:
         condition: service_healthy
