@@ -63,12 +63,17 @@
 
 <h2>8. Modification des CGU</h2>
 <p>
-	Les présentes CGU peuvent être modifiées à tout moment. Les utilisateurs seront informés de toute
-	modification substantielle. <span class="placeholder">[À REMPLIR — modalités précises d'information]</span>
+	Les présentes CGU peuvent être modifiées à tout moment. Toute modification substantielle est
+	annoncée dans l'application au moins quinze jours avant son entrée en vigueur, et la date de
+	dernière mise à jour est indiquée en tête des présentes. Un utilisateur qui n'accepte pas la
+	nouvelle version peut cesser d'utiliser le service et supprimer son groupe, après export intégral
+	de ses données.
 </p>
 
 <h2>9. Droit applicable</h2>
 <p>
-	Les présentes CGU sont soumises au droit français.
-	<span class="placeholder">[À REMPLIR — juridiction compétente en cas de litige]</span>
+	Les présentes CGU sont soumises au droit français. En cas de litige, l'utilisateur consommateur
+	peut saisir, à son choix, l'une des juridictions territorialement compétentes en vertu du code de
+	procédure civile, ou la juridiction du lieu où il demeurait au moment de la conclusion du contrat
+	(article R631-3 du code de la consommation).
 </p>

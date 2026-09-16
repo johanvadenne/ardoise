@@ -10,6 +10,12 @@
 	par un groupe pour débloquer les fonctions décrites sur la page tarifs (dépenses récurrentes
 	automatiques, profils de répartition personnalisés, clôture de période, exports détaillés).
 </p>
+<p>
+	Le vendeur est Johan Vadenne, exerçant sous le nom commercial VAD-N Numérique, entrepreneur
+	individuel (micro-entreprise), SIRET 10343919600017, 36 rue Catherine de Thouars,
+	<span class="placeholder">[À REMPLIR — code postal et ville]</span> —
+	<a href="mailto:contact@vad-n.fr">contact@vad-n.fr</a>.
+</p>
 
 <h2>2. Tarifs</h2>
 <p>L'abonnement est proposé selon trois formules, toutes en euros, toutes taxes comprises :</p>
@@ -19,8 +25,8 @@
 	<li>39 € en paiement unique, accès à vie.</li>
 </ul>
 <p>
-	<span class="placeholder">[À REMPLIR — régime de TVA applicable selon le statut de l'éditeur, par
-	exemple TVA non applicable, art. 293 B du CGI pour une micro-entreprise]</span>
+	TVA non applicable, article 293 B du code général des impôts. Les prix affichés sont donc nets de
+	taxe : aucune TVA n'est due ni récupérable.
 </p>
 
 <h2>3. Souscription et paiement</h2>
@@ -64,12 +70,24 @@
 
 <h2>8. Facturation</h2>
 <p>
-	Une facture est disponible pour chaque paiement via l'espace client Stripe.
-	<span class="placeholder">[À REMPLIR — modalités précises d'accès aux factures]</span>
+	Une facture est émise pour chaque paiement et envoyée par email à l'adresse fournie au moment du
+	paiement. Elle peut également être demandée à tout moment à
+	<a href="mailto:contact@vad-n.fr">contact@vad-n.fr</a>.
 </p>
 
 <h2>9. Droit applicable et litiges</h2>
 <p>
-	Les présentes CGV sont soumises au droit français.
-	<span class="placeholder">[À REMPLIR — juridiction compétente, médiateur de la consommation compétent]</span>
+	Les présentes CGV sont soumises au droit français. En cas de litige, le client consommateur peut
+	saisir, à son choix, l'une des juridictions territorialement compétentes en vertu du code de
+	procédure civile, ou la juridiction du lieu où il demeurait au moment de la conclusion du contrat
+	(article R631-3 du code de la consommation).
+</p>
+<p>
+	Conformément à l'article L612-1 du code de la consommation, le client peut recourir gratuitement à
+	un médiateur de la consommation en vue de la résolution amiable du litige, après avoir tenté de le
+	régler directement avec l'éditeur.
+	<span class="placeholder">
+		[À REMPLIR — nom et coordonnées du médiateur de la consommation : cette mention suppose une
+		adhésion effective à un dispositif de médiation, obligatoire avant toute vente aux consommateurs]
+	</span>
 </p>

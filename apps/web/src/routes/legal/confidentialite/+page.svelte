@@ -6,8 +6,11 @@
 
 <h2>1. Responsable du traitement</h2>
 <p>
-	<span class="placeholder">[À REMPLIR — nom, statut et coordonnées de l'éditeur]</span> est responsable
-	du traitement des données décrites ci-dessous.
+	Johan Vadenne, exerçant sous le nom commercial VAD-N Numérique, entrepreneur individuel
+	(micro-entreprise), SIRET 10343919600017, 36 rue Catherine de Thouars,
+	<span class="placeholder">[À REMPLIR — code postal et ville]</span>, est responsable du
+	traitement des données décrites ci-dessous. Contact :
+	<a href="mailto:contact@vad-n.fr">contact@vad-n.fr</a>.
 </p>
 
 <h2>2. Données collectées</h2>
@@ -41,12 +44,22 @@
 	Les données d'un groupe sont conservées tant que le groupe existe. Un membre ou le groupe entier
 	peut demander une suppression réelle et définitive à tout moment depuis l'application ; un export
 	intégral est proposé avant toute suppression.
-	<span class="placeholder">[À REMPLIR — durée de conservation après suppression, ex. purge immédiate ou délai technique de sauvegarde]</span>
+</p>
+<p>
+	La suppression est immédiate sur les serveurs actifs. Les sauvegardes chiffrées, conservées pour
+	pouvoir restaurer le service après un incident, sont supprimées par rotation dans un délai maximal
+	de 30 jours : passé ce délai, plus aucune copie ne subsiste. Les données de facturation sont
+	conservées 10 ans, comme l'impose la réglementation comptable.
 </p>
 
 <h2>6. Hébergement et destinataires</h2>
 <p>
-	Les données sont hébergées en Europe par <span class="placeholder">[À REMPLIR — nom de l'hébergeur]</span>.
+	Les données sont hébergées par Infomaniak Network SA (rue Eugène-Marziano 25, 1227 Les Acacias,
+	Genève, Suisse), sur des serveurs situés en Suisse. La Suisse bénéficie d'une décision d'adéquation
+	de la Commission européenne, renouvelée le 15 janvier 2024 : le niveau de protection y est reconnu
+	équivalent à celui du RGPD, et ce transfert ne nécessite aucune garantie supplémentaire.
+</p>
+<p>
 	Stripe traite les données de paiement pour les groupes abonnés. Aucune donnée n'est vendue ni
 	partagée à des fins publicitaires.
 </p>
@@ -63,7 +76,7 @@
 	Conformément au RGPD, vous disposez d'un droit d'accès, de rectification, d'effacement et de
 	portabilité de vos données. L'export intégral et la suppression réelle sont disponibles directement
 	dans l'application, sans délai d'attente. Pour toute autre demande :
-	<span class="placeholder">[À REMPLIR — adresse email de contact]</span>.
+	<a href="mailto:contact@vad-n.fr">contact@vad-n.fr</a>.
 </p>
 <p>
 	Vous pouvez également introduire une réclamation auprès de la CNIL (www.cnil.fr) si vous estimez
@@ -72,12 +85,15 @@
 
 <h2>9. Sécurité</h2>
 <p>
-	Les échanges entre l'application et le serveur sont chiffrés. Des sauvegardes régulières sont
-	effectuées. <span class="placeholder">[À REMPLIR — détails techniques supplémentaires si nécessaire]</span>
+	Les échanges entre l'application et le serveur sont chiffrés de bout en bout par TLS, avec
+	redirection automatique de toute connexion non chiffrée. Les coordonnées bancaires qu'un membre
+	choisit d'enregistrer pour être remboursé (IBAN) sont chiffrées avant stockage et ne sont jamais
+	inscrites dans le journal des événements du groupe. Les sauvegardes sont chiffrées avant d'être
+	transférées, et leur clé de déchiffrement n'est jamais stockée sur le serveur.
 </p>
 
 <h2>10. Contact</h2>
 <p>
 	Pour toute question relative à cette politique de confidentialité :
-	<span class="placeholder">[À REMPLIR — adresse email de contact]</span>.
+	<a href="mailto:contact@vad-n.fr">contact@vad-n.fr</a>.
 </p>

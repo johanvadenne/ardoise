@@ -1,13 +1,28 @@
 # Registre des traitements RGPD — Ardoise
 
-**Statut : brouillon.** Ce document est un point de départ structurel, pas un registre finalisé. Les
-champs marqués `[À REMPLIR]` doivent être complétés avec les informations réelles avant l'ouverture du
-service au public, idéalement avec la relecture d'un professionnel (avocat, DPO externe, ou la
-documentation de la CNIL pour une TPE). Document interne — ne pas publier sur le site.
+**Statut : brouillon avancé.** Les coordonnées de l'éditeur et les sous-traitants sont désormais
+réels. Restent à figer les points marqués `[À REMPLIR]`, et une relecture par un professionnel
+(avocat, DPO externe, ou la documentation de la CNIL pour une TPE) reste recommandée avant
+l'ouverture du service au public. Document interne — ne pas publier sur le site.
+
+Dernière mise à jour : 16 septembre 2026.
 
 ## Responsable du traitement
 
-`[À REMPLIR — nom, statut, adresse, contact]`
+Johan Vadenne, exerçant sous le nom commercial **VAD-N Numérique**, entrepreneur individuel
+(micro-entreprise), SIRET 10343919600017 (SIREN 103 439 196).
+Adresse : 36 rue Catherine de Thouars, `[À REMPLIR — code postal et ville]`.
+Contact : contact@vad-n.fr.
+
+Pas de DPO désigné : la désignation n'est pas obligatoire ici (pas de suivi systématique à grande
+échelle, pas de données sensibles au sens de l'article 9 du RGPD).
+
+## Sous-traitants
+
+| Sous-traitant | Rôle | Localisation | Cadre du transfert |
+| --- | --- | --- | --- |
+| Infomaniak Network SA, rue Eugène-Marziano 25, 1227 Les Acacias, Genève, Suisse (IDE CHE-103.167.648) | Hébergement du serveur et de la base de données | Suisse | Décision d'adéquation de la Commission européenne, renouvelée le 15 janvier 2024 |
+| Stripe | Traitement des paiements d'abonnement | Irlande (Stripe Payments Europe Ltd) | Intra-UE |
 
 ## Traitement 1 — Compte et groupe
 
@@ -27,26 +42,40 @@ documentation de la CNIL pour une TPE). Document interne — ne pas publier sur 
 - **Personnes concernées** : membres du groupe.
 - **Destinataires** : aucun tiers.
 - **Durée de conservation** : durée de vie du groupe ; purge locale des événements devenus obsolètes après clôture de période (les soldes finaux restent conservés).
-- **Mesures de sécurité** : journal d'événements en écriture seule, sauvegardes régulières.
+- **Mesures de sécurité** : journal d'événements en écriture seule, sauvegardes chiffrées (voir traitement 5).
 
-## Traitement 3 — Facturation de l'abonnement
+## Traitement 3 — Coordonnées de remboursement (IBAN)
+
+- **Finalité** : permettre à un membre d'être remboursé par virement sans redemander son IBAN à chaque fois.
+- **Base légale** : exécution du contrat ; l'enregistrement est facultatif et à l'initiative du membre.
+- **Données traitées** : IBAN et titulaire du compte.
+- **Personnes concernées** : membres ayant choisi d'enregistrer un IBAN.
+- **Destinataires** : les autres membres du groupe à qui le membre choisit de le montrer ; aucun tiers.
+- **Durée de conservation** : jusqu'à suppression par le membre ou suppression du groupe.
+- **Mesures de sécurité** : chiffrement avant stockage ; **jamais inscrit dans le journal d'événements** (table mutable dédiée), afin que le droit à l'effacement reste exerçable sur une donnée d'un journal par ailleurs immuable.
+
+## Traitement 4 — Facturation de l'abonnement
 
 - **Finalité** : facturer l'abonnement payant d'un groupe.
-- **Base légale** : exécution du contrat.
+- **Base légale** : exécution du contrat, et obligation légale pour la conservation comptable.
 - **Données traitées** : identifiant client Stripe, statut d'abonnement, date de fin de période — aucune coordonnée bancaire.
 - **Personnes concernées** : groupes ayant souscrit un abonnement.
 - **Destinataires** : Stripe (sous-traitant, traitement des paiements).
-- **Durée de conservation** : durée de l'abonnement, plus `[À REMPLIR — durée légale de conservation des données de facturation, généralement 10 ans côté comptable]`.
+- **Durée de conservation** : durée de l'abonnement, puis 10 ans pour les pièces comptables (article L123-22 du code de commerce).
 - **Mesures de sécurité** : aucune donnée de paiement stockée côté Ardoise ; délégation intégrale à Stripe.
 
-## Traitement 4 — Sauvegardes
+## Traitement 5 — Sauvegardes
+
+> **Non encore en place au 16 septembre 2026.** Le script `infra/backup.sh` existe mais n'est ni
+> planifié ni configuré sur le serveur. Tant que ce n'est pas fait, la mention « sauvegardes
+> régulières » ne doit figurer dans aucun document publié. Description de la cible :
 
 - **Finalité** : garantir la disponibilité et la récupération des données en cas d'incident.
 - **Base légale** : intérêt légitime (continuité de service).
 - **Données traitées** : copie intégrale de la base de données.
-- **Destinataires** : aucun tiers, sauvegardes stockées `[À REMPLIR — lieu de stockage des sauvegardes]`.
-- **Durée de conservation** : `[À REMPLIR — politique de rotation des sauvegardes]`.
-- **Mesures de sécurité** : `[À REMPLIR — chiffrement au repos des sauvegardes]`.
+- **Destinataires** : aucun tiers en clair — la sauvegarde est chiffrée avant de quitter le serveur.
+- **Durée de conservation** : rotation à 30 jours ; au-delà, plus aucune copie ne subsiste.
+- **Mesures de sécurité** : chiffrement `age` avec une clé publique dont la clé privée n'est **pas** présente sur le serveur ; dépôt de destination privé. `[À REMPLIR — destination retenue]`
 
 ## Droits des personnes
 
@@ -56,4 +85,9 @@ des droits.
 
 ## Transferts hors Union européenne
 
-Aucun transfert hors UE identifié à ce jour. `[À REMPLIR — à revérifier si un sous-traitant change (ex. changement d'hébergeur ou d'outil de facturation)]`
+Les données sont hébergées **en Suisse**, donc hors de l'Union européenne. Ce transfert est licite
+sans garantie supplémentaire : la Commission européenne a reconnu que la Suisse assure un niveau de
+protection adéquat, par une décision d'adéquation renouvelée le 15 janvier 2024.
+
+À revérifier si un sous-traitant change (changement d'hébergeur, d'outil de facturation, ou
+destination des sauvegardes).

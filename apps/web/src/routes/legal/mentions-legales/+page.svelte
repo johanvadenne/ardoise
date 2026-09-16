@@ -6,22 +6,30 @@
 
 <h2>Éditeur du site</h2>
 <p>
-	Ardoise est édité par <span class="placeholder">[À REMPLIR — nom et prénom ou raison sociale]</span>,
-	<span class="placeholder">[À REMPLIR — statut, ex. micro-entrepreneur]</span>, immatriculé(e) sous le
-	numéro SIRET <span class="placeholder">[À REMPLIR]</span>.
+	Ardoise est édité par Johan Vadenne, exerçant sous le nom commercial VAD-N Numérique,
+	entrepreneur individuel sous le régime de la micro-entreprise, immatriculé sous le numéro
+	SIRET 10343919600017 (SIREN 103 439 196).
 </p>
 <p>
-	Siège / adresse de correspondance : <span class="placeholder">[À REMPLIR]</span><br />
-	Contact : <span class="placeholder">[À REMPLIR — adresse email]</span>
+	Adresse de correspondance : 36 rue Catherine de Thouars,
+	<span class="placeholder">[À REMPLIR — code postal et ville]</span><br />
+	Contact : <a href="mailto:contact@vad-n.fr">contact@vad-n.fr</a>
 </p>
 
 <h2>Directeur de la publication</h2>
-<p><span class="placeholder">[À REMPLIR — nom du responsable de la publication]</span></p>
+<p>Johan Vadenne.</p>
 
 <h2>Hébergement</h2>
 <p>
-	Le site et les données des utilisateurs sont hébergés en Europe par
-	<span class="placeholder">[À REMPLIR — nom de l'hébergeur, adresse, contact]</span>.
+	Le site et les données des utilisateurs sont hébergés par Infomaniak Network SA,
+	rue Eugène-Marziano 25, 1227 Les Acacias, Genève, Suisse (IDE CHE-103.167.648) —
+	<a href="https://www.infomaniak.com" rel="noreferrer">www.infomaniak.com</a>.
+</p>
+<p>
+	Les serveurs sont situés en Suisse. La Suisse bénéficie d'une décision d'adéquation de la
+	Commission européenne, renouvelée le 15 janvier 2024 : les données personnelles y sont
+	protégées par un niveau équivalent à celui du RGPD, et leur transfert ne requiert aucune
+	garantie supplémentaire.
 </p>
 
 <h2>Propriété intellectuelle</h2>
@@ -33,5 +41,5 @@
 <h2>Contact</h2>
 <p>
 	Pour toute question relative au site ou à ces mentions légales :
-	<span class="placeholder">[À REMPLIR — adresse email de contact]</span>.
+	<a href="mailto:contact@vad-n.fr">contact@vad-n.fr</a>.
 </p>
