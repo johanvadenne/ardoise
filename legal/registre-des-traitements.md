@@ -11,7 +11,7 @@ Dernière mise à jour : 16 septembre 2026.
 
 Johan Vadenne, exerçant sous le nom commercial **VAD-N Numérique**, entrepreneur individuel
 (micro-entreprise), SIRET 10343919600017 (SIREN 103 439 196).
-Adresse : 36 rue Catherine de Thouars, 85440 `[À REMPLIR — commune]`.
+Adresse : 36 rue Catherine de Thouars, 85700 Pouzauges.
 Contact : contact@vad-n.fr.
 
 Pas de DPO désigné : la désignation n'est pas obligatoire ici (pas de suivi systématique à grande

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import InstallButton from '$lib/components/InstallButton.svelte';
 	import { listSessions, type GroupSession } from '$lib/session.js';
 
 	let sessions = $state<GroupSession[]>([]);
@@ -77,10 +78,26 @@
 				groupe.
 			</p>
 		{/if}
+		<!-- Le bouton se place après le parcours principal, et disparaît de
+		     lui-même quand l'application est déjà installée ou quand le
+		     navigateur ne sait pas installer. Il ne coupe donc jamais la route
+		     de quelqu'un qui vient juste créer un groupe. -->
+		<div class="install">
+			<InstallButton />
+			<p class="hint">
+				Installée, Ardoise s'ouvre depuis l'écran d'accueil et fonctionne sans connexion.
+			</p>
+		</div>
 	{/if}
 </main>
 
 <style>
+	.install {
+		margin-top: 2rem;
+		padding-top: 1.25rem;
+		border-top: 1px solid var(--line);
+	}
+
 	.brand {
 		display: flex;
 		align-items: center;

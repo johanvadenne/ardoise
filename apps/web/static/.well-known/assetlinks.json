@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "fr.notreardoise.app",
+      "sha256_cert_fingerprints": [
+        "BD:C1:DC:47:0F:E8:6F:C1:BD:BB:94:21:17:F6:46:B2:8F:29:95:D9:91:3F:19:63:E8:79:8A:91:12:51:01:6D"
+      ]
+    }
+  }
+]

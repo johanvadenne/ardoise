@@ -1,1 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><title>Zéro</title><circle cx="16" cy="16" r="16" fill="#111"/><circle cx="16" cy="16" r="8" fill="none" stroke="#fff" stroke-width="3"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Ardoise">
+	<title>Ardoise</title>
+	<rect width="32" height="32" rx="6.4" fill="#0d7a5f" />
+	<g stroke="#fff" stroke-width="2.375" stroke-linecap="round" fill="none">
+		<path d="M10.25 9.125 9.5 22.875" />
+		<path d="M15.375 9.125 14.625 22.875" />
+		<path d="M20.5 9.125 19.75 22.875" />
+		<path d="M7 21.5 24.375 10.5" />
+	</g>
+</svg>

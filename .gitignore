@@ -9,3 +9,10 @@ coverage/
 .env.*
 !.env.example
 .DS_Store
+
+# Clé de signature Android et sorties de build : la clé ne doit jamais
+# sortir du poste, et les APK se reconstruisent.
+android/*.keystore
+android/twa/
+android/*.apk
+android/*.aab
