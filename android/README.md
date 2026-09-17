@@ -39,3 +39,37 @@ utilisateurs devraient désinstaller puis réinstaller.
 Voir `android/construire-apk.sh`. La chaîne Android (JDK et SDK) vit dans
 `~/.ardoise/android-toolchain/` — rien n'est installé à l'échelle du système,
 et tout se supprime en effaçant ce dossier.
+
+## Installer l'APK sur un téléphone
+
+L'APK n'est pas signé par le Play Store : Android le traite donc comme une
+application « de source inconnue », ce qui demande une autorisation explicite.
+
+1. Copier `android/ardoise.apk` sur le téléphone (câble USB, ou en l'envoyant
+   par un moyen quelconque).
+2. L'ouvrir depuis le gestionnaire de fichiers.
+3. Android demande l'autorisation d'installer depuis cette application-là
+   (le gestionnaire de fichiers, ou le navigateur). L'accorder.
+
+**À vérifier au premier lancement : l'absence de barre d'adresse en haut.**
+Si elle apparaît, c'est que `assetlinks.json` ne correspond pas à la clé qui a
+signé l'APK — et l'application fonctionne, mais se présente comme une page web
+dans une coquille, ce qui est précisément ce qu'on veut éviter.
+
+Le fichier publié se vérifie sans téléphone :
+
+```bash
+curl -s "https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https%3A%2F%2Fnotreardoise.fr&relation=delegate_permission%2Fcommon.handle_all_urls"
+```
+
+## Et le Play Store ?
+
+Rien de ce qui précède n'en dépend : l'APK s'installe à la main. Publier
+demanderait un compte développeur Google (25 $ une fois), un `.aab` plutôt
+qu'un `.apk` (`bubblewrap build --generateAab`), des fiches, des captures et
+un formulaire de confidentialité.
+
+Attention à un piège si ce jour arrive : Google exigerait alors de gérer la
+clé de signature via Play App Signing, ce qui **change l'empreinte** vue par
+les appareils — et `assetlinks.json` devrait recevoir l'empreinte fournie par
+la console Play, en plus ou à la place de celle d'ici.

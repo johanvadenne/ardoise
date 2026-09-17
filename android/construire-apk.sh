@@ -12,6 +12,14 @@
 # ce dossier.
 set -euo pipefail
 
+# Bubblewrap lance `gradlew.bat` sans préfixe `.\`, en comptant sur le fait
+# que cmd.exe cherche d'abord dans le dossier courant. Certains shells posent
+# `NoDefaultCurrentDirectoryInExePath`, qui désactive précisément cela : le
+# build échoue alors sur un « gradlew.bat n'est pas reconnu » parfaitement
+# trompeur, alors que le fichier est là, juste à côté. À faire en tout premier,
+# car l'arrêt du démon Gradle plus bas passe par le même mécanisme.
+unset NoDefaultCurrentDirectoryInExePath
+
 TOOLCHAIN="${TOOLCHAIN:-$HOME/.ardoise/android-toolchain}"
 JDK_DIR="$(ls -d "${TOOLCHAIN}"/jdk-* 2>/dev/null | head -1 || true)"
 SDK_DIR="${TOOLCHAIN}/sdk"
@@ -88,8 +96,20 @@ fi
 
 # --- projet Android --------------------------------------------------------
 
-# Le manifeste TWA est **engendré**, pas commité : il contient le chemin
-# absolu de la clé de signature, qui n'a de sens que sur cette machine.
+# Le projet Android est **entièrement régénéré** à chaque construction, et
+# c'est voulu : il ne contient rien qu'on ait écrit à la main.
+#
+# Le démon Gradle survit à la fin du build et garde des fichiers ouverts sous
+# `app/build/`. Sans l'arrêter d'abord, la régénération échoue sur un
+# « EBUSY: resource busy or locked » — après avoir déjà supprimé la moitié du
+# projet, ce qui laisse un dossier inutilisable.
+if [[ -f twa/gradlew.bat ]]; then
+	(cd twa && cmd //c ".\\gradlew.bat --stop" >/dev/null 2>&1) || true
+fi
+rm -rf twa
+
+# Le manifeste TWA est engendré, pas commité : il contient le chemin absolu
+# de la clé de signature, qui n'a de sens que sur cette machine.
 mkdir -p twa
 KEYSTORE_WIN="$(printf '%s' "${KEYSTORE}" | sed 's|^/\([a-zA-Z]\)/|\1:/|')"
 
@@ -114,7 +134,7 @@ cat >twa/twa-manifest.json <<JSON
   "maskableIconUrl": "https://notreardoise.fr/icon-maskable-512.png",
   "splashScreenFadeOutDuration": 300,
   "signingKey": { "path": "${KEYSTORE_WIN}", "alias": "${KEY_ALIAS}" },
-  "appVersionName": "1.0.0",
+  "appVersion": "1.0.0",
   "appVersionCode": 1,
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",
@@ -134,17 +154,16 @@ cd twa
 
 # --- construction ----------------------------------------------------------
 
-# Bubblewrap lance `gradlew.bat` sans préfixe `.\`, en comptant sur le fait
-# que cmd.exe cherche d'abord dans le dossier courant. Certains shells posent
-# `NoDefaultCurrentDirectoryInExePath`, qui désactive précisément cela : le
-# build échoue alors sur un « gradlew.bat n'est pas reconnu » parfaitement
-# trompeur, alors que le fichier est là, juste à côté.
-unset NoDefaultCurrentDirectoryInExePath
-
 echo "Génération du projet Android…"
 # `update` reconstruit le projet Gradle à partir du manifeste TWA. C'est ce
 # qui permet de ne rien commiter du projet Android : il se régénère.
 npx --yes @bubblewrap/cli@latest update --skipVersionUpgrade
+
+# Pas de démon Gradle. Il survit au build, garde des fichiers ouverts sous
+# `app/build/`, et fait échouer la régénération suivante sur un « EBUSY »
+# parfaitement opaque. Le gain de temps d'un démon ne vaut pas un build qui
+# casse une fois sur deux.
+echo 'org.gradle.daemon=false' >>gradle.properties
 
 echo "Construction de l'APK…"
 # `--skipPwaValidation` : la validation interroge un service externe, ce qui
