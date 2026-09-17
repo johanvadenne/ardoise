@@ -66,7 +66,7 @@
 </script>
 
 <svelte:head>
-	<title>Créer un groupe — Ardoise</title>
+	<title>Créer un groupe · Ardoise</title>
 </svelte:head>
 
 <main class="page">
@@ -136,7 +136,7 @@
 		</fieldset>
 
 		<fieldset class="kinds">
-			<legend>Les autres membres <span class="optional">— facultatif</span></legend>
+			<legend>Les autres membres <span class="optional"> facultatif</span></legend>
 			<ul class="member-fields">
 				{#each memberNames as _, index (index)}
 					<li>
@@ -163,7 +163,7 @@
 			<button type="button" class="link-action" onclick={addMemberField}>+ Ajouter un membre</button>
 			<span class="field-note">
 				Ils n'ont besoin ni de compte, ni d'application : vous pouvez saisir des dépenses à leur nom
-				dès maintenant, et leur envoyer un lien plus tard — ou jamais.
+				dès maintenant, et leur envoyer un lien plus tard, ou jamais.
 			</span>
 		</fieldset>
 

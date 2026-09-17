@@ -505,14 +505,14 @@
 				<p class="hint">
 					Taux de référence de la Banque centrale européenne{effectiveRate.rateAsOf
 						? ` du ${effectiveRate.rateAsOf}`
-						: ''}. Il n'inclut aucune commission bancaire — si votre relevé indique autre chose,
+						: ''}. Il n'inclut aucune commission bancaire : si votre relevé indique autre chose,
 					corrigez-le ci-dessus.
 				</p>
 			{:else}
 				<!-- Le cas « taux indisponible » : on le dit, et on n'invente rien. -->
 				<p class="alert alert-info no-rate">
 					Aucun taux de référence pour cette date et cette devise. Indiquez celui de votre relevé
-					bancaire — c'est de toute façon le plus juste.
+					bancaire : c'est de toute façon le plus juste.
 				</p>
 			{/if}
 
@@ -616,7 +616,7 @@
 
 	{#if profiles.length > 0}
 		<label class="field">
-			Profil de répartition <span class="optional">— facultatif</span>
+			Profil de répartition <span class="optional"> facultatif</span>
 			<select value={appliedProfileId} onchange={(e) => applyProfile(e.currentTarget.value)}>
 				<option value="">Répartition personnalisée</option>
 				{#each profiles as profile (profile.profileId)}

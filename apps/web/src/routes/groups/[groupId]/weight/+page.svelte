@@ -115,7 +115,7 @@
 </script>
 
 <svelte:head>
-	<title>Ma part — Ardoise</title>
+	<title>Ma part · Ardoise</title>
 </svelte:head>
 
 <main class="page">
@@ -134,7 +134,7 @@
 	>
 		<p>
 			Aucun montant n'est saisi ici, et l'application n'a aucun endroit pour en stocker un. Vous
-			indiquez seulement un rapport — une part, deux parts.
+			indiquez seulement un rapport : une part, deux parts.
 		</p>
 		<p>Le groupe ne voit que le pourcentage qui en découle.</p>
 	</InfoHint>
@@ -200,7 +200,7 @@
 								<li>
 									<span class="who">{member.name}</span>
 									<span class="pct tabular">
-										{preview.get(member.memberId)?.toLocaleString('fr-FR') ?? '—'} %
+										{preview.get(member.memberId)?.toLocaleString('fr-FR') ?? ' '} %
 									</span>
 								</li>
 							{/each}
@@ -242,7 +242,7 @@
 			</p>
 		{:else}
 			<p class="hint">
-				Sans réglage, vous portez une part comme tout le monde — et les répartitions « au prorata »
+				Sans réglage, vous portez une part comme tout le monde, et les répartitions « au prorata »
 				se comportent exactement comme des parts égales.
 			</p>
 		{/if}

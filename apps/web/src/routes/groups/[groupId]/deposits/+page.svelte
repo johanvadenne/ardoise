@@ -110,7 +110,7 @@
 </script>
 
 <svelte:head>
-	<title>Dépôts de garantie — Ardoise</title>
+	<title>Dépôts de garantie · Ardoise</title>
 </svelte:head>
 
 <main class="page">
@@ -179,7 +179,7 @@
 								</label>
 							</div>
 							<label class="field">
-								Motif d'une retenue <span class="optional">— facultatif</span>
+								Motif d'une retenue <span class="optional"> facultatif</span>
 								<input type="text" bind:value={refundReason} placeholder="Mur du salon à repeindre" />
 							</label>
 							<div class="refund-actions">

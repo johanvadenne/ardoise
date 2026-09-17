@@ -1,5 +1,5 @@
 <svelte:head>
-	<title>CGV — Ardoise</title>
+	<title>CGV · Ardoise</title>
 </svelte:head>
 
 <h1>Conditions générales de vente</h1>
@@ -13,7 +13,7 @@
 <p>
 	Le vendeur est Johan Vadenne, exerçant sous le nom commercial VAD-N Numérique, entrepreneur
 	individuel (micro-entreprise), SIRET 10343919600017, 37 rue Catherine de Thouars,
-	85700 Pouzauges —
+	85700 Pouzauges. Contact :
 	<a href="mailto:contact@vad-n.fr">contact@vad-n.fr</a>.
 </p>
 
@@ -55,7 +55,7 @@
 <h2>6. Droit de rétractation</h2>
 <p>
 	<span class="placeholder">
-		[À REMPLIR — clause de rétractation à faire rédiger par un juriste : le délai légal de 14 jours
+		[À REMPLIR : clause de rétractation à faire rédiger par un juriste : le délai légal de 14 jours
 		peut être écarté si l'utilisateur demande expressément un accès immédiat au service numérique et
 		renonce à son droit de rétractation, ce qui doit être recueilli explicitement au moment du paiement]
 	</span>
@@ -65,7 +65,7 @@
 <p>
 	L'éditeur s'efforce d'assurer la continuité du service payant mais ne garantit pas une disponibilité
 	ininterrompue. En cas d'indisponibilité prolongée imputable à l'éditeur, une compensation pourra
-	être étudiée au cas par cas. <span class="placeholder">[À REMPLIR — politique de compensation]</span>
+	être étudiée au cas par cas. <span class="placeholder">[À REMPLIR : politique de compensation]</span>
 </p>
 
 <h2>8. Facturation</h2>
@@ -87,7 +87,7 @@
 	un médiateur de la consommation en vue de la résolution amiable du litige, après avoir tenté de le
 	régler directement avec l'éditeur.
 	<span class="placeholder">
-		[À REMPLIR — nom et coordonnées du médiateur de la consommation : cette mention suppose une
+		[À REMPLIR : nom et coordonnées du médiateur de la consommation : cette mention suppose une
 		adhésion effective à un dispositif de médiation, obligatoire avant toute vente aux consommateurs]
 	</span>
 </p>

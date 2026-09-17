@@ -4,6 +4,7 @@
 	import { markUnlocked, needsUnlock, verifyLockCode } from '$lib/group-lock.js';
 	import { resolveGroupKind } from '$lib/group-kinds.js';
 	import { loadProjections } from '$lib/replay.js';
+	import { searchPanel } from '$lib/search-panel.svelte.js';
 	import { getSession } from '$lib/session.js';
 	import { onMount } from 'svelte';
 
@@ -126,7 +127,14 @@
 	afterNavigate((navigation) => {
 		const from = navigation.from?.url.pathname ?? null;
 		cameFrom = from && from !== page.url.pathname ? from : null;
+		// Quitter l'écran referme le panneau : y revenir plus tard ne doit pas
+		// rouvrir une recherche qu'on avait laissée en plan.
+		searchPanel.close();
 	});
+
+	// La loupe n'a de sens que sur la liste des dépenses, seule à porter des
+	// filtres. Ailleurs, l'en-tête reste nu.
+	const onExpenses = $derived(page.url.pathname.replace(/\/$/, '') === `${base}/expenses`);
 
 	const back = $derived.by(() => {
 		const path = page.url.pathname.replace(/\/$/, '');
@@ -166,6 +174,25 @@
 			{#if kind}<span class="kind" title={kind.label} aria-label={kind.label} role="img">{kind.emoji}</span>{/if}
 			{groupName}
 		</p>
+		{#if onExpenses}
+			<button
+				class="head-action"
+				aria-label="Rechercher et filtrer"
+				aria-expanded={searchPanel.open}
+				onclick={() => searchPanel.toggle()}
+			>
+				<svg viewBox="0 0 16 16" width="17" height="17" aria-hidden="true">
+					<circle cx="7" cy="7" r="4.25" fill="none" stroke="currentColor" stroke-width="1.6" />
+					<path
+						d="m10.2 10.2 3.3 3.3"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.6"
+						stroke-linecap="round"
+					/>
+				</svg>
+			</button>
+		{/if}
 	</header>
 
 	<!-- La barre d'onglets vient avant le contenu dans le DOM, et non après.
@@ -247,7 +274,7 @@
 				<p class="hint">
 					Le code est propre à cet appareil et n'est jamais envoyé nulle part. Oublié, il se
 					réinitialise en retirant l'application puis en rejoignant le groupe avec une nouvelle
-					invitation — vos données ne sont pas perdues, elles sont sur le serveur.
+					invitation : vos données ne sont pas perdues, elles sont sur le serveur.
 				</p>
 			</section>
 
@@ -300,11 +327,40 @@
 
 	.group-name {
 		margin: 0;
+		/* Pousse la loupe contre le bord droit, et laisse le nom du groupe
+		   se tronquer plutôt que de déplacer le bouton. */
+		flex: 1;
+		min-width: 0;
 		font-weight: 600;
 		font-size: 1rem;
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
+	}
+
+	.head-action {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		flex: none;
+		width: var(--tap);
+		height: var(--tap);
+		margin-right: -0.25rem;
+		border: none;
+		background: none;
+		border-radius: var(--r);
+		color: var(--muted);
+		cursor: pointer;
+	}
+
+	.head-action:hover {
+		background: var(--surface-3);
+		color: var(--ink);
+	}
+
+	.head-action[aria-expanded='true'] {
+		background: var(--accent-soft);
+		color: var(--accent-ink);
 	}
 
 	.tabs {

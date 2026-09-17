@@ -16,7 +16,7 @@
 		{
 			mode: 'local',
 			label: 'Sur cet appareil seulement',
-			hint: 'Chiffré ici, avec une clé que ce navigateur refuse de divulguer. Jamais envoyé à nos serveurs — et donc perdu si vous changez d’appareil, et invisible aux autres membres.',
+			hint: 'Chiffré ici, avec une clé que ce navigateur refuse de divulguer. Jamais envoyé à nos serveurs, et donc perdu si vous changez d’appareil, et invisible aux autres membres.',
 		},
 		{
 			mode: 'synced',
@@ -84,7 +84,7 @@
 </script>
 
 <svelte:head>
-	<title>Votre IBAN — Ardoise</title>
+	<title>Votre IBAN · Ardoise</title>
 </svelte:head>
 
 <main class="page">

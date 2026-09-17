@@ -55,7 +55,7 @@
 </script>
 
 <svelte:head>
-	<title>Votre récapitulatif — Ardoise</title>
+	<title>Votre récapitulatif · Ardoise</title>
 	<!-- Un lien privé n'a rien à faire dans un index de moteur de recherche. -->
 	<meta name="robots" content="noindex, nofollow" />
 </svelte:head>
@@ -64,7 +64,7 @@
 	{#if unsubscribed}
 		<h1>C'est fait</h1>
 		<p class="lede">
-			Vous ne recevrez plus d'email de ce groupe. Vos dépenses et votre solde, eux, ne changent pas —
+			Vous ne recevrez plus d'email de ce groupe. Vos dépenses et votre solde, eux, ne changent pas :
 			seuls les envois s'arrêtent.
 		</p>
 	{:else if loading}

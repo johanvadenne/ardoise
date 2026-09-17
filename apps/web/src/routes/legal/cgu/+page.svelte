@@ -1,5 +1,5 @@
 <svelte:head>
-	<title>CGU — Ardoise</title>
+	<title>CGU · Ardoise</title>
 </svelte:head>
 
 <h1>Conditions générales d'utilisation</h1>
@@ -16,7 +16,7 @@
 <p>
 	La création d'un groupe ne nécessite ni compte email ni mot de passe : le premier membre crée le
 	groupe, puis invite les autres via un lien. Toute personne disposant de ce lien peut rejoindre le
-	groupe et voir ses données financières — il est de la responsabilité de chaque membre de ne
+	groupe et voir ses données financières : il est de la responsabilité de chaque membre de ne
 	partager ce lien qu'avec les personnes concernées, et de le révoquer si nécessaire.
 </p>
 
@@ -45,7 +45,7 @@
 <p>
 	Le service est fourni « en l'état ». L'éditeur s'efforce d'assurer sa disponibilité et son bon
 	fonctionnement, sans garantie d'absence d'interruption ou d'erreur.
-	<span class="placeholder">[À REMPLIR — clause de limitation de responsabilité à faire valider par un juriste]</span>
+	<span class="placeholder">[À REMPLIR : clause de limitation de responsabilité à faire valider par un juriste]</span>
 </p>
 
 <h2>6. Propriété des données</h2>

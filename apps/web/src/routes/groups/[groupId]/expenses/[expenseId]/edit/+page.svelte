@@ -121,7 +121,7 @@
 </script>
 
 <svelte:head>
-	<title>Modifier une dépense — Ardoise</title>
+	<title>Modifier une dépense · Ardoise</title>
 </svelte:head>
 
 <main class="page">
@@ -147,7 +147,7 @@
 			onSubmit={handleSubmit}
 		/>
 	{:else if loaded}
-		<p class="empty">Cette dépense est introuvable — elle a peut-être été supprimée.</p>
+		<p class="empty">Cette dépense est introuvable : elle a peut-être été supprimée.</p>
 		<a class="btn btn-secondary" href="/groups/{groupId}/expenses">Revenir aux dépenses</a>
 	{/if}
 </main>

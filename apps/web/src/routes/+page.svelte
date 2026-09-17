@@ -84,9 +84,6 @@
 		     de quelqu'un qui vient juste créer un groupe. -->
 		<div class="install">
 			<InstallButton />
-			<p class="hint">
-				Installée, Ardoise s'ouvre depuis l'écran d'accueil et fonctionne sans connexion.
-			</p>
 		</div>
 	{/if}
 </main>

@@ -154,7 +154,7 @@
 			syncError = null;
 			await refreshFromLocal();
 		} catch (err) {
-			syncError = err instanceof Error ? err.message : 'Synchronisation impossible — mode hors ligne.';
+			syncError = err instanceof Error ? err.message : 'Synchronisation impossible, mode hors ligne.';
 			// Expected rejections (period_locked, quota_exceeded) and plain
 			// offline network failures aren't bugs — only a genuine server
 			// error is worth reporting.
@@ -222,7 +222,7 @@
 </script>
 
 <svelte:head>
-	<title>{session?.groupName || 'Groupe'} — Ardoise</title>
+	<title>{session?.groupName || 'Groupe'} · Ardoise</title>
 </svelte:head>
 
 <main class="page">
@@ -236,7 +236,7 @@
 		<div class="banner">
 			{#each pendingConfirmations as pending (pending.recurringId)}
 				<p>
-					<strong>{pending.label}</strong> — montant variable à confirmer ce mois.
+					<strong>{pending.label}</strong> : montant variable à confirmer ce mois.
 					<a href="/groups/{groupId}/expenses/new?fromRecurring={pending.recurringId}">Confirmer</a>
 				</p>
 			{/each}
@@ -268,10 +268,6 @@
 		</p>
 
 		<dl class="hero-stats">
-			<div>
-				<dt>Vos dépenses</dt>
-				<dd class="tabular">{formatMoney(myAdvanced, currency)}</dd>
-			</div>
 			<div>
 				<dt>Total du groupe</dt>
 				<dd class="tabular">{formatMoney(groupTotal, currency)}</dd>
@@ -460,9 +456,7 @@
 					</a>
 				</li>
 			{:else}
-				<li class="empty">
-					Aucune dépense pour l'instant — ajoutez-en une pour voir les soldes se calculer.
-				</li>
+				<li class="empty">Ajouter votre première dépense.</li>
 			{/each}
 		</ul>
 	</section>

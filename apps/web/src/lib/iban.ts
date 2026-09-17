@@ -34,7 +34,7 @@ function localKey(groupId: string, memberId: string): string {
 function requireValidIban(raw: string): string {
   const iban = normalizeIban(raw);
   if (!isValidIban(iban)) {
-    throw new IbanError("Cet IBAN n'est pas valide — vérifiez les chiffres.");
+    throw new IbanError("Cet IBAN n'est pas valide, vérifiez les chiffres.");
   }
   return iban;
 }

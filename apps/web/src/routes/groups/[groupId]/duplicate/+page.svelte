@@ -35,7 +35,7 @@
 			return;
 		}
 		projections = await loadProjections(groupId);
-		newName = `${projections?.groups[0]?.name ?? 'Groupe'} — suite`;
+		newName = `${projections?.groups[0]?.name ?? 'Groupe'} (suite)`;
 		// Tout le monde repris par défaut : c'est le cas courant d'une coloc qui
 		// repart avec les mêmes personnes et un compteur remis à zéro.
 		carry = Object.fromEntries(
@@ -126,14 +126,14 @@
 </script>
 
 <svelte:head>
-	<title>Dupliquer le groupe — Ardoise</title>
+	<title>Dupliquer le groupe · Ardoise</title>
 </svelte:head>
 
 <main class="page">
 	<h1>Dupliquer ce groupe</h1>
 	<p class="lede">
 		Repartir à neuf en gardant ce qui se reconfigure sinon à la main : les profils de répartition et
-		les dépenses récurrentes. <strong>Aucune dépense, aucun solde</strong> n'est repris — c'est tout
+		les dépenses récurrentes. <strong>Aucune dépense, aucun solde</strong> n'est repris : c'est tout
 		l'intérêt.
 	</p>
 

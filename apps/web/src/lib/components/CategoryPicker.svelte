@@ -90,7 +90,7 @@
 </script>
 
 <fieldset>
-	<legend>Catégorie <span class="optional">— facultatif</span></legend>
+	<legend>Catégorie <span class="optional"> facultatif</span></legend>
 
 	<div class="grid" role="radiogroup" aria-label="Catégorie de la dépense">
 		{#each options as category (category.id)}

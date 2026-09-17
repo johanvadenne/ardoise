@@ -6,6 +6,8 @@
 	import { PUBLIC_API_BASE_URL } from '$env/static/public';
 	import { EXPENSE_CATEGORIES, type ExpenseCategory } from '$lib/categories.js';
 	import { categoryIdFrom, setGroupCategories } from '$lib/commands/categories.js';
+	import EmojiPicker from '$lib/components/EmojiPicker.svelte';
+	import { DEFAULT_CATEGORY_EMOJI } from '$lib/emojis.js';
 	import Modal from '$lib/components/Modal.svelte';
 	import { loadProjections, replayGroup } from '$lib/replay.js';
 	import InfoHint from '$lib/components/InfoHint.svelte';
@@ -22,7 +24,7 @@
 
 	let addOpen = $state(false);
 	let newLabel = $state('');
-	let newEmoji = $state('🏷️');
+	let newEmoji = $state(DEFAULT_CATEGORY_EMOJI);
 
 	const group = $derived(projections?.groups[0]);
 	const custom = $derived<readonly ExpenseCategory[]>(group?.customCategories ?? []);
@@ -88,9 +90,9 @@
 			return;
 		}
 
-		await save([...custom, { id, emoji: newEmoji.trim() || '🏷️', label }], [...disabled]);
+		await save([...custom, { id, emoji: newEmoji || DEFAULT_CATEGORY_EMOJI, label }], [...disabled]);
 		newLabel = '';
-		newEmoji = '🏷️';
+		newEmoji = DEFAULT_CATEGORY_EMOJI;
 		addOpen = false;
 	}
 
@@ -103,7 +105,7 @@
 </script>
 
 <svelte:head>
-	<title>Catégories — Ardoise</title>
+	<title>Catégories · Ardoise</title>
 </svelte:head>
 
 <main class="page">
@@ -169,10 +171,7 @@
 	<Modal open={addOpen} title="Nouvelle catégorie" onclose={() => (addOpen = false)}>
 		<form id="category-form" class="form" onsubmit={handleAdd}>
 			<div class="field-row">
-				<label class="field emoji-field">
-					Émoji
-					<input type="text" bind:value={newEmoji} maxlength="4" aria-label="Émoji" />
-				</label>
+				<EmojiPicker bind:value={newEmoji} />
 				<label class="field">
 					Nom
 					<input type="text" bind:value={newLabel} placeholder="Jardin" autocomplete="off" required />
@@ -221,12 +220,4 @@
 		opacity: 0.45;
 	}
 
-	.emoji-field {
-		flex: 0 0 5rem;
-	}
-
-	.emoji-field input {
-		text-align: center;
-		font-size: 1.15rem;
-	}
 </style>

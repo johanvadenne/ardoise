@@ -120,7 +120,7 @@
 </script>
 
 <svelte:head>
-	<title>Solde de tout compte — {member?.name ?? 'Membre'} — Ardoise</title>
+	<title>Solde de tout compte : {member?.name ?? 'Membre'} · Ardoise</title>
 </svelte:head>
 
 <main class="page">
@@ -208,7 +208,7 @@
 			{:else if confirmingLeave}
 				{#if balance !== 0}
 					<p class="alert alert-warn">
-						Son solde n'est pas à zéro. Il le restera après la sortie — rien n'est soldé
+						Son solde n'est pas à zéro. Il le restera après la sortie : rien n'est soldé
 						automatiquement. Vous pouvez sortir quand même et régler plus tard.
 					</p>
 				{/if}

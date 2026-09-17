@@ -1,5 +1,5 @@
 <svelte:head>
-	<title>Politique de confidentialité — Ardoise</title>
+	<title>Politique de confidentialité · Ardoise</title>
 </svelte:head>
 
 <h1>Politique de confidentialité</h1>

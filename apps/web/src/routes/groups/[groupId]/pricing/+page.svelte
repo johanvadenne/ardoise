@@ -112,7 +112,7 @@
 			location.href = url;
 		} catch (err) {
 			if (err instanceof ApiError && err.code === 'payments_not_configured') {
-				error = "Le paiement en ligne n'est pas encore disponible — revenez bientôt.";
+				error = "Le paiement en ligne n'est pas encore disponible, revenez bientôt.";
 			} else {
 				error = err instanceof Error ? err.message : "Impossible de démarrer l'abonnement.";
 			}
@@ -160,7 +160,7 @@
 </script>
 
 <svelte:head>
-	<title>Abonnement — Ardoise</title>
+	<title>Abonnement · Ardoise</title>
 </svelte:head>
 
 <main class="page">

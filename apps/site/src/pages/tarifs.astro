@@ -74,11 +74,11 @@ const faq = [
 	},
 	{
 		q: 'Est-ce que tout le monde doit payer ?',
-		a: `Non. C’est le groupe qui est abonné, pas la personne. Une seule personne paie et tous les membres en profitent. À ${HOUSEHOLD_SIZE} dans la coloc, la formule annuelle revient à ${yearlyPerPerson} par personne et par an — et l’abonnement peut être ajouté comme une dépense partagée dans l’application, en un bouton.`,
+		a: `Non. C’est le groupe qui est abonné, pas la personne. Une seule personne paie et tous les membres en profitent. À ${HOUSEHOLD_SIZE} dans la coloc, la formule annuelle revient à ${yearlyPerPerson} par personne et par an, et l’abonnement peut être ajouté comme une dépense partagée dans l’application, en un bouton.`,
 	},
 	{
 		q: 'Pourquoi n’y a-t-il pas de période d’essai ?',
-		a: 'Parce qu’elle ne servirait à rien. La version gratuite n’est pas une démo limitée dans le temps : elle n’expire jamais, ne plafonne ni le nombre de dépenses ni le nombre de membres. Vous ne verrez un écran de vente qu’au moment où vous voudrez clôturer votre premier mois — c’est-à-dire une fois que l’application vous aura déjà rendu service.',
+		a: 'Parce qu’elle ne servirait à rien. La version gratuite n’est pas une démo limitée dans le temps : elle n’expire jamais, ne plafonne ni le nombre de dépenses ni le nombre de membres. Vous ne verrez un écran de vente qu’au moment où vous voudrez clôturer votre premier mois, c’est-à-dire une fois que l’application vous aura déjà rendu service.',
 	},
 	{
 		q: 'Et si je veux récupérer mes données et partir ?',
@@ -93,7 +93,7 @@ const faq = [
 
 <Layout
 	title="Tarifs"
-	description={`Ardoise est gratuit sans limite de temps ni de membres. L’abonnement du groupe — ${euros(PRICING_CENTS.monthly)}/mois, ${euros(PRICING_CENTS.yearly)}/an ou ${euros(PRICING_CENTS.lifetime)} à vie — débloque les récurrentes, la clôture de période, les profils et les exports détaillés.`}
+	description={`Ardoise est gratuit sans limite de temps ni de membres. L’abonnement du groupe (${euros(PRICING_CENTS.monthly)}/mois, ${euros(PRICING_CENTS.yearly)}/an ou ${euros(PRICING_CENTS.lifetime)} à vie) débloque les récurrentes, la clôture de période, les profils et les exports détaillés.`}
 >
 	<main>
 		<section class="head">
@@ -101,7 +101,7 @@ const faq = [
 			<h1>Une seule personne paie. Tout le groupe en profite.</h1>
 			<p class="intro">
 				L’essentiel est gratuit sans limite de temps ni de membres. L’abonnement ne débloque que ce
-				qui coûte réellement à faire tourner — jamais une douleur fabriquée pour vous pousser à
+				qui coûte réellement à faire tourner : jamais une douleur fabriquée pour vous pousser à
 				payer.
 			</p>
 		</section>
@@ -167,7 +167,7 @@ const faq = [
 			<h2>Résiliation en un geste</h2>
 			<p>
 				Conformément à l’article L215-1-1 du code de la consommation, le bouton de résiliation est
-				accessible en permanence sur la page tarifs de l’application — jamais caché dans un menu de
+				accessible en permanence sur la page tarifs de l’application : jamais caché dans un menu de
 				réglages, jamais besoin d’appeler ni de fournir de justificatif.
 			</p>
 		</section>

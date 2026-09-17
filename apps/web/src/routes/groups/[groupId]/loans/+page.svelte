@@ -184,7 +184,7 @@
 </script>
 
 <svelte:head>
-	<title>Prêts — Ardoise</title>
+	<title>Prêts · Ardoise</title>
 </svelte:head>
 
 <main class="page">
@@ -335,13 +335,13 @@
 				</div>
 
 				<label class="field">
-					Échéance <span class="optional">— facultatif</span>
+					Échéance <span class="optional"> facultatif</span>
 					<input type="date" bind:value={dueDate} />
 					<span class="field-note">Sert à un rappel neutre le jour venu. Elle ne bloque rien.</span>
 				</label>
 
 				<label class="field">
-					Note <span class="optional">— facultatif</span>
+					Note <span class="optional"> facultatif</span>
 					<input type="text" bind:value={note} placeholder="Avance pour la caution" maxlength="280" />
 				</label>
 

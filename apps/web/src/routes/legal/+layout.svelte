@@ -18,7 +18,7 @@
 	</a>
 
 	<div class="alert alert-warn draft-notice">
-		<strong>Brouillon — ne pas publier en l'état.</strong> Ce document est un point de départ structurel.
+		<strong>Brouillon : ne pas publier en l'état.</strong> Ce document est un point de départ structurel.
 		Les passages marqués <code>[À REMPLIR]</code> doivent être complétés avec les informations réelles de
 		l'éditeur, et l'ensemble doit être relu par un professionnel du droit avant toute mise en ligne.
 	</div>

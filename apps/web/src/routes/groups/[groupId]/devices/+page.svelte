@@ -113,7 +113,7 @@
 </script>
 
 <svelte:head>
-	<title>Appareils — Ardoise</title>
+	<title>Appareils · Ardoise</title>
 </svelte:head>
 
 <main class="page">
@@ -176,17 +176,14 @@
 	<div class="section-head"><h2>Code de verrouillage</h2></div>
 	<section class="card block">
 		<p class="explain">
-			Un code demandé à l'ouverture du groupe, sur <strong>cet appareil</strong>. Il protège contre
-			quelqu'un qui attrape votre téléphone déverrouillé — pas contre grand-chose d'autre : les
-			données restent lisibles par qui sait fouiller la mémoire du navigateur. C'est un verrou
-			d'écran, pas un coffre-fort, et mieux vaut le savoir.
+			Un code demandé à l'ouverture du groupe, sur <strong>cet appareil</strong>.
 		</p>
 
 		{#if !codeSupported}
 			<p class="alert alert-info">
 				Cette fonction demande une connexion sécurisée (HTTPS), ou l'ouverture depuis
 				<code>localhost</code>. Sur une adresse locale en <code>http://</code>, le navigateur
-				n'autorise pas le chiffrement nécessaire — le code ne pourrait donc rien protéger.
+				n'autorise pas le chiffrement nécessaire : le code ne pourrait donc rien protéger.
 			</p>
 		{:else if locked}
 			<form class="form" onsubmit={handleClearCode}>
@@ -204,18 +201,17 @@
 		{:else}
 			<form class="form" onsubmit={handleSetCode}>
 				<label class="field">
-					Nouveau code <span class="optional">— {MIN_LOCK_CODE_LENGTH} caractères au minimum</span>
+					Nouveau code <span class="optional"> {MIN_LOCK_CODE_LENGTH} caractères au minimum</span>
 					<input type="password" inputmode="numeric" autocomplete="off" bind:value={codeInput} />
 				</label>
 				<button class="btn btn-accent" type="submit" disabled={savingCode || !codeInput}>
 					{savingCode ? 'Enregistrement…' : 'Activer le code'}
 				</button>
 			</form>
-			<p class="hint">
-				Le code ne quitte jamais cet appareil : il n'est ni synchronisé, ni envoyé au serveur, ni
-				récupérable. Oublié, il faut retirer l'application et rejoindre le groupe avec une nouvelle
-				invitation — les données, elles, ne sont pas perdues.
-			</p>
+			<!-- Ce code n'est ni synchronisé ni récupérable : l'oublier oblige à
+			     rejoindre le groupe avec une nouvelle invitation. Dit une fois ici,
+			     dans le code, plutôt qu'à l'écran à chaque ouverture. -->
+			<p class="hint">Ce code n'est pas récupérable s'il est oublié.</p>
 		{/if}
 
 		{#if codeMessage}
@@ -230,7 +226,7 @@
 	<InfoHint summary="Un appareil révoqué ne peut plus rien lire ni écrire." label="En savoir plus sur la révocation">
 		<p>Il lui faudra une nouvelle invitation pour revenir.</p>
 		<p>
-			Ce qu'il a saisi auparavant reste en place — dépenses, remboursements, justificatifs. On lui
+			Ce qu'il a saisi auparavant reste en place : dépenses, remboursements, justificatifs. On lui
 			retire l'avenir, pas le passé.
 		</p>
 	</InfoHint>

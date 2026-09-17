@@ -120,7 +120,7 @@
 </script>
 
 <svelte:head>
-	<title>Ajouter une dépense — Ardoise</title>
+	<title>Ajouter une dépense · Ardoise</title>
 </svelte:head>
 
 <main class="page">
@@ -130,7 +130,7 @@
 			Ce modèle a un montant variable : indiquez celui de ce mois-ci. Le reste est déjà prérempli.
 		</p>
 	{:else}
-		<p class="lede">Un libellé et un montant suffisent — tout le reste a déjà une valeur.</p>
+		<p class="lede">Un libellé et un montant suffisent : tout le reste a déjà une valeur.</p>
 	{/if}
 
 	{#if ready}

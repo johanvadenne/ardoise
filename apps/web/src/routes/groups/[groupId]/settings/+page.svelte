@@ -60,7 +60,7 @@
 </script>
 
 <svelte:head>
-	<title>Paramètres — Ardoise</title>
+	<title>Paramètres · Ardoise</title>
 </svelte:head>
 
 <main class="page">
@@ -74,12 +74,12 @@
 	<div class="section-head"><h2>Vos données</h2></div>
 	<section class="card block">
 		<p>
-			Exportez à tout moment l'intégralité du groupe — membres, dépenses, soldes et historique — dans
+			Exportez à tout moment l'intégralité du groupe (membres, dépenses, soldes et historique) dans
 			un fichier JSON que vous gardez ou réimportez ailleurs. Cet export n'est jamais restreint, quel
 			que soit votre abonnement.
 		</p>
 		<button class="btn btn-secondary" onclick={handleExportJson}>
-			{exported ? 'Exporté ✓ — recommencer' : 'Exporter tout en JSON'}
+			{exported ? 'Exporté ✓, recommencer' : 'Exporter tout en JSON'}
 		</button>
 	</section>
 
@@ -101,7 +101,7 @@
 			</p>
 
 			<button class="btn btn-secondary export-first" onclick={handleExportJson}>
-				{exported ? 'Exporté ✓ — exporter à nouveau' : "Exporter mes données d'abord"}
+				{exported ? 'Exporté ✓, exporter à nouveau' : "Exporter mes données d'abord"}
 			</button>
 
 			<label class="field confirm-field">
@@ -130,9 +130,37 @@
 			</div>
 		{/if}
 	</section>
+
+	<nav class="legal" aria-label="Informations légales">
+		<a href="/legal/mentions-legales">Mentions légales</a>
+		<a href="/legal/cgu">CGU</a>
+		<a href="/legal/cgv">CGV</a>
+		<a href="/legal/confidentialite">Confidentialité</a>
+	</nav>
 </main>
 
 <style>
+	.legal {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 1rem;
+		justify-content: center;
+		margin-top: 2rem;
+		padding-top: 1.25rem;
+		border-top: 1px solid var(--line);
+	}
+
+	.legal a {
+		color: var(--muted);
+		font-size: 0.85rem;
+		text-decoration: none;
+	}
+
+	.legal a:hover {
+		color: var(--ink);
+		text-decoration: underline;
+	}
+
 	.block {
 		padding: 1.1rem;
 	}

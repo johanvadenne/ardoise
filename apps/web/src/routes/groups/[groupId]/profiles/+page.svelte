@@ -161,7 +161,7 @@
 </script>
 
 <svelte:head>
-	<title>Profils de répartition — Ardoise</title>
+	<title>Profils de répartition · Ardoise</title>
 </svelte:head>
 
 <main class="page">

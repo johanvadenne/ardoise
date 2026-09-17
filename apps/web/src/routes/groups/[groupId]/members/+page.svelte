@@ -9,6 +9,7 @@
 		memberCan,
 		roleLabel,
 		roleOf,
+		wouldLeaveNoAdmin,
 		type MemberRole,
 		type Money,
 		type SerializedProjections,
@@ -191,6 +192,18 @@
 		}
 		projections = await loadProjections(groupId);
 		await refresh();
+
+		// Le QR est généré d'emblée : inviter quelqu'un est la raison principale
+		// d'ouvrir cet écran, et l'ancien parcours demandait un clic sur « Générer
+		// un lien » avant de montrer quoi que ce soit — un geste de plus devant
+		// quelqu'un qui attend, téléphone en main.
+		//
+		// Hors ligne ou sans droit d'inviter, on ne montre rien plutôt qu'une
+		// erreur : le bouton reste disponible pour réessayer à la demande.
+		if (iAmAdmin && !inviteLink) {
+			await handleCreateInvite();
+			error = null;
+		}
 	});
 
 	async function handleAdd(event: SubmitEvent) {
@@ -248,6 +261,12 @@
 		creatingInvite = true;
 		error = null;
 		try {
+			// Un lien déjà affiché est remplacé, pas doublé : on révoque avant de
+			// regénérer, sinon changer le rôle laisserait derrière soi un lien
+			// toujours valable portant l'ancien.
+			if (inviteToken) {
+				await revokeInvite(groupId, session.deviceToken, inviteToken).catch(() => {});
+			}
 			const { token } = await createInvite(groupId, session.deviceToken, inviteRole);
 			inviteToken = token;
 			inviteLink = `${location.origin}/join/${token}`;
@@ -282,7 +301,7 @@
 </script>
 
 <svelte:head>
-	<title>Membres — Ardoise</title>
+	<title>Membres · Ardoise</title>
 </svelte:head>
 
 <main class="page">
@@ -331,15 +350,13 @@
 							−{formatMoney(-amount, currency)}
 						{/if}
 					</span>
-					{#if member.role}
-						<!-- Le repère n'apparaît que pour un rôle **explicitement** réglé.
-						     Afficher « Administrateur » partout dans un groupe qui n'a
-						     jamais rien réglé donnerait l'impression d'une hiérarchie que
-						     personne n'a choisie. -->
-						<span class="badge role" class:reader={member.role === 'reader'}>
-							{roleLabel(member.role)}
-						</span>
-					{/if}
+					<!-- Le rôle **effectif**, y compris quand il vient du défaut. On
+					     n'affichait auparavant que les rôles explicitement réglés, ce qui
+					     rendait les administrateurs invisibles : dans un groupe neuf, tout
+					     le monde est administrateur sans qu'aucun événement le dise. -->
+					<span class="badge role" class:reader={roleOf(member) === 'reader'}>
+						{roleLabel(roleOf(member))}
+					</span>
 					<span class="actions">
 						{#if iAmAdmin}
 							<button
@@ -442,18 +459,27 @@
 		<Modal open title="Rôle de {roleMember.name}" onclose={() => (roleId = null)}>
 			<p class="explain">
 				Un <strong>contributeur</strong> saisit et corrige les dépenses. Un membre en
-				<strong>lecture seule</strong> consulte sans rien écrire — il reste maître de ses propres
+				<strong>lecture seule</strong> consulte sans rien écrire : il reste maître de ses propres
 				notifications. Un <strong>administrateur</strong> peut en plus clôturer un mois, gérer les
 				membres et distribuer les rôles.
 			</p>
 			<div class="role-choices" role="radiogroup" aria-label="Rôle de {roleMember.name}">
 				{#each MEMBER_ROLES as option (option)}
-					<label class="role-choice" class:active={roleOf(roleMember) === option}>
+					{@const blocked = wouldLeaveNoAdmin(activeMembers, {
+						memberId: roleMember.memberId,
+						role: option,
+					})}
+					<label
+						class="role-choice"
+						class:active={roleOf(roleMember) === option}
+						class:blocked
+					>
 						<input
 							type="radio"
 							name="role-choice"
 							class="sr-only"
 							checked={roleOf(roleMember) === option}
+							disabled={blocked}
 							onchange={() => changeRole(roleMember!.memberId, option)}
 						/>
 						{roleLabel(option)}
@@ -465,8 +491,8 @@
 				     bouton grisé sans explication est une impasse. -->
 				<p class="hint">
 					{roleMember.name} est le seul administrateur. Nommez quelqu'un d'autre avant de changer son
-					rôle — sans administrateur, plus personne ne pourrait clôturer un mois ni redistribuer les
-					rôles, et il n'y a aucun recours.
+					rôle : sans administrateur, plus personne ne pourrait clôturer un mois ni redistribuer les
+					rôles.
 				</p>
 			{/if}
 
@@ -521,19 +547,14 @@
 			{adding ? 'Ajout…' : 'Ajouter'}
 		</button>
 	</form>
-	<p class="hint">
-		Un membre ajouté ici n'a besoin ni de compte, ni d'application : il pourra se rattacher plus tard
-		avec le lien ci-dessous, ou jamais.
-	</p>
-
 	<section class="invite">
-		<h2>Lien d'invitation</h2>
+		<h2>Inviter</h2>
 		{#if inviteLink}
 			<!-- Le QR évite le passage par une messagerie : la personne en face
 			     scanne et entre, sans qu'un lien d'invitation traîne dans une
-			     conversation où il reste valable sept jours. -->
+			     conversation où il reste valable sept jours. Il est généré dès
+			     l'ouverture de l'écran : c'est la raison principale d'y venir. -->
 			<QrCode value={inviteLink} label="QR code du lien d'invitation" />
-			<p class="qr-hint">Faites scanner ce code, ou envoyez le lien.</p>
 			<p class="link">{inviteLink}</p>
 			<div class="invite-actions">
 				<button class="btn btn-accent" onclick={copyInviteLink}>
@@ -543,32 +564,38 @@
 					{revokingInvite ? 'Révocation…' : 'Révoquer'}
 				</button>
 			</div>
+		{:else if creatingInvite}
+			<p class="hint">Génération du lien…</p>
 		{:else}
-			<p class="hint">
-				Partagez un lien unique. La personne choisit qui elle est dans la liste, et c'est tout.
-			</p>
-			{#if iAmAdmin}
-				<label class="field invite-role">
-					Rôle donné par ce lien <span class="optional">— facultatif</span>
-					<select
-						value={inviteRole ?? ''}
-						onchange={(e) =>
-							(inviteRole = e.currentTarget.value ? (e.currentTarget.value as MemberRole) : undefined)}
-					>
-						<option value="">Ne rien imposer</option>
-						{#each MEMBER_ROLES as option (option)}
-							<option value={option}>{roleLabel(option)}</option>
-						{/each}
-					</select>
-				</label>
-				<p class="hint">
-					Le rôle est appliqué au moment où la personne entre, pas après coup : il n'y a donc aucun
-					instant où elle aurait tous les droits sans que personne n'y ait pensé.
-				</p>
+			<button class="btn btn-secondary" onclick={handleCreateInvite}>Générer un lien</button>
+		{/if}
+
+		{#if iAmAdmin}
+			<label class="field invite-role">
+				Rôle donné par ce lien
+				<select
+					value={inviteRole ?? ''}
+					onchange={(e) =>
+						(inviteRole = e.currentTarget.value ? (e.currentTarget.value as MemberRole) : undefined)}
+				>
+					<option value="">Ne rien imposer</option>
+					{#each MEMBER_ROLES as option (option)}
+						<option value={option}>{roleLabel(option)}</option>
+					{/each}
+				</select>
+			</label>
+			<!-- Le sélecteur restait caché dès qu'un lien existait : on ne pouvait
+			     plus choisir de rôle sans révoquer d'abord, ce qui donnait
+			     l'impression que le réglage ne servait à rien. -->
+			{#if inviteLink}
+				<button class="btn btn-ghost btn-sm" onclick={handleCreateInvite} disabled={creatingInvite}>
+					{creatingInvite ? 'Génération…' : 'Regénérer le lien avec ce rôle'}
+				</button>
 			{/if}
-			<button class="btn btn-secondary" onclick={handleCreateInvite} disabled={creatingInvite}>
-				{creatingInvite ? 'Génération…' : 'Générer un lien'}
-			</button>
+			<p class="hint">
+				Le rôle ne s'applique qu'à un membre qui n'en a pas encore. Il ne rétrograde jamais
+				quelqu'un qui rattache un second appareil.
+			</p>
 		{/if}
 	</section>
 </main>
@@ -604,15 +631,28 @@
 		background: var(--surface-3);
 	}
 
+	/* Nom, solde, rôle et actions tiennent sur **une** ligne. Avant, la ligne
+	   avait le droit de se casser : sur un téléphone, « Rôle » et « Dates »
+	   passaient dessous et rien ne s'alignait d'un membre à l'autre. C'est le
+	   nom qui cède maintenant, en se tronquant — lui seul peut le faire sans
+	   perte d'information, puisqu'il est répété partout ailleurs. */
 	.name {
-		flex: 1 1 8rem;
+		flex: 1 1 auto;
+		min-width: 2.5rem;
 		font-weight: 600;
-		min-width: 0;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
 	}
 
 	.balance {
+		flex: none;
 		font-size: 0.9rem;
 		font-weight: 600;
+	}
+
+	.members li .badge.role {
+		flex: none;
 	}
 
 	.confirm-text {
@@ -623,6 +663,7 @@
 
 	.actions {
 		display: flex;
+		flex: none;
 		gap: 0.15rem;
 	}
 
@@ -702,13 +743,6 @@
 
 	.badge.role.reader {
 		opacity: 0.75;
-	}
-
-	.qr-hint {
-		margin: 0.6rem 0 0.35rem;
-		text-align: center;
-		color: var(--muted);
-		font-size: 0.85rem;
 	}
 
 	.explain {

@@ -174,7 +174,7 @@
 </script>
 
 <svelte:head>
-	<title>Période {selectedMonth} — Ardoise</title>
+	<title>Période {selectedMonth} · Ardoise</title>
 </svelte:head>
 
 <main class="page">
@@ -322,7 +322,7 @@
 			{#if confirmingClose}
 				<div class="recap">
 					<p>
-						<strong>{formatMonth(selectedMonth)}</strong> — {periodExpenses.length}
+						<strong>{formatMonth(selectedMonth)}</strong> : {periodExpenses.length}
 						{periodExpenses.length > 1 ? 'dépenses' : 'dépense'}, total
 						{formatMoney(periodTotal, currency)}.
 					</p>
@@ -364,7 +364,7 @@
 		</button>
 	</div>
 	<p class="hint no-print">
-		L'export JSON contient l'intégralité de vos données et n'est jamais restreint — c'est la garantie
+		L'export JSON contient l'intégralité de vos données et n'est jamais restreint : c'est la garantie
 		que vous pouvez partir avec.
 	</p>
 </main>

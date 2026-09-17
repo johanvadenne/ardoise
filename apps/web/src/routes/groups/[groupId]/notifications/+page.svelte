@@ -112,7 +112,7 @@
 </script>
 
 <svelte:head>
-	<title>Notifications — Ardoise</title>
+	<title>Notifications · Ardoise</title>
 </svelte:head>
 
 <main class="page">

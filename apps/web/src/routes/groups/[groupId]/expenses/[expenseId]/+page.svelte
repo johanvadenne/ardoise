@@ -170,7 +170,7 @@
 </script>
 
 <svelte:head>
-	<title>{expense?.label ?? 'Dépense'} — Ardoise</title>
+	<title>{expense?.label ?? 'Dépense'} · Ardoise</title>
 </svelte:head>
 
 <main class="page">
@@ -215,7 +215,7 @@
 
 		{#if locked}
 			<p class="alert alert-warn error-spaced">
-				Période clôturée — rouvrez-la pour modifier ou supprimer cette dépense.
+				Période clôturée : rouvrez-la pour modifier ou supprimer cette dépense.
 			</p>
 		{/if}
 
@@ -317,9 +317,9 @@
 						<span class="text">
 							<span class="what">
 								{#if entry.type === 'expense.created'}
-									Création — {entry.label}, {formatMoney(entry.amount ?? 0, currency)}
+									Création : {entry.label}, {formatMoney(entry.amount ?? 0, currency)}
 								{:else if entry.type === 'expense.updated'}
-									Modification — {entry.label}, {formatMoney(entry.amount ?? 0, currency)}
+									Modification : {entry.label}, {formatMoney(entry.amount ?? 0, currency)}
 								{:else}
 									Suppression
 								{/if}

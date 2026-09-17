@@ -114,7 +114,7 @@ export function buildSepaQrPayload(request: SepaTransferRequest): string {
   const bytes = new TextEncoder().encode(payload).length;
   if (bytes > MAX_PAYLOAD_BYTES) {
     throw new SepaQrError(
-      `Le contenu du QR code dépasse ${MAX_PAYLOAD_BYTES} octets — raccourcissez le libellé.`,
+      `Le contenu du QR code dépasse ${MAX_PAYLOAD_BYTES} octets, raccourcissez le libellé.`,
     );
   }
 

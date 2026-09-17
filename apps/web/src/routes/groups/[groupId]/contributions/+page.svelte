@@ -211,7 +211,7 @@
 </script>
 
 <svelte:head>
-	<title>Contributions — Ardoise</title>
+	<title>Contributions · Ardoise</title>
 </svelte:head>
 
 <main class="page">
@@ -307,7 +307,7 @@
 				</fieldset>
 
 				<label class="field">
-					Précision <span class="optional">— facultatif</span>
+					Précision <span class="optional"> facultatif</span>
 					<input type="text" bind:value={note} placeholder="Aller-retour, péage compris" />
 				</label>
 
@@ -417,7 +417,7 @@
 							{:else if c.status === 'rejected'}
 								<span class="meta">
 									Refusée par {c.rejectedBy.map((r) => memberNameById.get(r.memberId) ?? '?').join(', ')}
-									{#if c.rejectedBy[0]?.reason}— « {c.rejectedBy[0].reason} »{/if}
+									{#if c.rejectedBy[0]?.reason} « {c.rejectedBy[0].reason} »{/if}
 								</span>
 							{/if}
 						</span>
@@ -462,7 +462,7 @@
 		</div>
 		<p class="hint">
 			Valeur de départ inspirée du barème fiscal français pour une voiture de puissance moyenne.
-			<strong>Ce n'est ni une valeur officielle ni un conseil fiscal</strong> — c'est un point de
+			<strong>Ce n'est ni une valeur officielle ni un conseil fiscal</strong> : c'est un point de
 			départ raisonnable entre amis, que vous pouvez changer. Le barème appliqué est figé dans chaque
 			contribution : le modifier ne réécrit rien de ce qui a déjà été accepté.
 		</p>

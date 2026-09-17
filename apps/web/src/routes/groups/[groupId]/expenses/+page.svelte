@@ -7,6 +7,7 @@
 	import { currencyName } from '$lib/currencies.js';
 	import { describePayers, formatDateShort, formatMoney, formatMonth } from '$lib/format.js';
 	import { loadProjections } from '$lib/replay.js';
+	import { searchPanel } from '$lib/search-panel.svelte.js';
 	import { getSession } from '$lib/session.js';
 
 	const groupId = page.params.groupId as string;
@@ -16,10 +17,6 @@
 	let memberFilter = $state('');
 	let monthFilter = $state('');
 	let categoryFilter = $state('');
-	// Les deux filtres secondaires restent repliés par défaut : ils servent
-	// rarement, et affichés en permanence ils repoussaient la première dépense
-	// sous la ligne de flottaison sur un téléphone.
-	let showFilters = $state(false);
 
 	const currency = $derived(projections?.groups[0]?.currency ?? 'EUR');
 	const members = $derived((projections?.members ?? []).filter((m) => !m.removed));
@@ -131,7 +128,7 @@
 </script>
 
 <svelte:head>
-	<title>Dépenses — Ardoise</title>
+	<title>Dépenses · Ardoise</title>
 </svelte:head>
 
 <main class="page">
@@ -139,6 +136,52 @@
 		<h1>Dépenses</h1>
 		<a class="btn btn-accent btn-sm" href="/groups/{groupId}/expenses/new">+ Ajouter</a>
 	</div>
+
+	<!-- Ouvert par la loupe de l'en-tête. En haut de l'écran plutôt qu'entre
+	     les totaux et la liste : on cherche avant de lire, et un champ qu'il
+	     faut aller chercher au milieu de la page ne sert à personne. -->
+	{#if searchPanel.open}
+		<div class="filters card">
+			<label class="field">
+				Rechercher
+				<!-- svelte-ignore a11y_autofocus -->
+				<input
+					type="search"
+					placeholder="Un libellé…"
+					aria-label="Rechercher une dépense"
+					autofocus
+					bind:value={search}
+				/>
+			</label>
+			<label class="field">
+				Membre concerné
+				<select bind:value={memberFilter}>
+					<option value="">Tous les membres</option>
+					{#each members as member (member.memberId)}
+						<option value={member.memberId}>{member.name}</option>
+					{/each}
+				</select>
+			</label>
+			<label class="field">
+				Mois
+				<input type="month" bind:value={monthFilter} />
+			</label>
+			{#if usedCategories.length > 0}
+				<label class="field">
+					Catégorie
+					<select bind:value={categoryFilter}>
+						<option value="">Toutes les catégories</option>
+						{#each usedCategories as category (category.id)}
+							<option value={category.id}>{category.emoji} {category.label}</option>
+						{/each}
+					</select>
+				</label>
+			{/if}
+			{#if hasActiveFilters}
+				<button class="btn btn-ghost" onclick={clearFilters}>Tout effacer</button>
+			{/if}
+		</div>
+	{/if}
 
 	{#if hasAnyExpenses}
 		<p class="lede tabular">
@@ -169,54 +212,6 @@
 			</section>
 		{/if}
 
-		<div class="search-row">
-			<input
-				type="search"
-				placeholder="Rechercher un libellé…"
-				aria-label="Rechercher une dépense"
-				bind:value={search}
-			/>
-			<button
-				class="btn btn-secondary filters-toggle"
-				aria-expanded={showFilters}
-				onclick={() => (showFilters = !showFilters)}
-			>
-				Filtres
-				{#if activeFilterCount > 0}<span class="count">{activeFilterCount}</span>{/if}
-			</button>
-		</div>
-
-		{#if showFilters}
-			<div class="filters card">
-				<label class="field">
-					Membre concerné
-					<select bind:value={memberFilter}>
-						<option value="">Tous les membres</option>
-						{#each members as member (member.memberId)}
-							<option value={member.memberId}>{member.name}</option>
-						{/each}
-					</select>
-				</label>
-				<label class="field">
-					Mois
-					<input type="month" bind:value={monthFilter} />
-				</label>
-				{#if usedCategories.length > 0}
-					<label class="field">
-						Catégorie
-						<select bind:value={categoryFilter}>
-							<option value="">Toutes les catégories</option>
-							{#each usedCategories as category (category.id)}
-								<option value={category.id}>{category.emoji} {category.label}</option>
-							{/each}
-						</select>
-					</label>
-				{/if}
-				{#if hasActiveFilters}
-					<button class="btn btn-ghost" onclick={clearFilters}>Tout effacer</button>
-				{/if}
-			</div>
-		{/if}
 	{/if}
 
 	{#if months.length > 0}
@@ -262,10 +257,7 @@
 				<p class="empty">Aucune dépense ne correspond à ces filtres.</p>
 				<button class="btn btn-secondary" onclick={clearFilters}>Effacer les filtres</button>
 			{:else}
-				<p class="empty">
-					Aucune dépense pour l'instant. Ajoutez la première, et les soldes commenceront à se
-					calculer.
-				</p>
+				<p class="empty">Ajouter votre première dépense.</p>
 				<a class="btn btn-accent" href="/groups/{groupId}/expenses/new">Ajouter une dépense</a>
 			{/if}
 		</div>
@@ -284,41 +276,12 @@
 		color: var(--faint);
 	}
 
-	.search-row {
-		display: flex;
-		gap: 0.5rem;
-		margin-bottom: 0.5rem;
-	}
-
-	.search-row input {
-		flex: 1;
-		min-width: 0;
-	}
-
-	.filters-toggle {
-		flex: none;
-		gap: 0.4rem;
-	}
-
-	.count {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		min-width: 1.25rem;
-		height: 1.25rem;
-		padding-inline: 0.3rem;
-		border-radius: var(--r-full);
-		background: var(--accent);
-		color: var(--surface);
-		font-size: 0.75rem;
-	}
-
 	.filters {
 		display: flex;
 		flex-direction: column;
 		gap: 0.75rem;
 		padding: 1rem;
-		margin-bottom: 0.5rem;
+		margin-bottom: 0.75rem;
 	}
 
 	.month-total {

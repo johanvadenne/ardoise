@@ -66,7 +66,7 @@ export async function openLocally(iv: Uint8Array<ArrayBuffer>, data: ArrayBuffer
   } catch {
     // AES-GCM authentifie : un contenu modifié, ou une clé qui n'est plus la
     // bonne, échoue ici plutôt que de rendre des chiffres faux.
-    throw new LocalVaultError('Donnée locale illisible — elle doit être ressaisie.');
+    throw new LocalVaultError('Donnée locale illisible, elle doit être ressaisie.');
   }
 }
 

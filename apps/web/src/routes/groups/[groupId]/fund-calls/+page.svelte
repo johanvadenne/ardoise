@@ -184,7 +184,7 @@
 </script>
 
 <svelte:head>
-	<title>Appels de fonds — Ardoise</title>
+	<title>Appels de fonds · Ardoise</title>
 </svelte:head>
 
 <main class="page">
@@ -240,7 +240,7 @@
 						<input type="date" bind:value={dueDate} required />
 					</label>
 					<label class="field">
-						Dépense prévue le <span class="optional">— facultatif</span>
+						Dépense prévue le <span class="optional"> facultatif</span>
 						<input type="date" bind:value={expectedOn} />
 					</label>
 				</div>
@@ -260,7 +260,7 @@
 				</fieldset>
 
 				<label class="field">
-					Précision <span class="optional">— facultatif</span>
+					Précision <span class="optional"> facultatif</span>
 					<input type="text" bind:value={note} placeholder="Acompte de 30 % à la réservation" />
 				</label>
 
@@ -307,7 +307,7 @@
 						</span>
 						{#if call.status === 'open' && remaining(call) > 0}
 							<span class="meta">
-								Reste {formatMoney(remaining(call), currency)} — {owing(call)}
+								Reste {formatMoney(remaining(call), currency)} : {owing(call)}
 							</span>
 						{:else if call.status === 'cancelled'}
 							<!-- Dire où est l'argent : l'annulation ne l'a pas fait
@@ -369,7 +369,7 @@
 		<p class="hint">
 			Un appel complet ne crée pas la dépense tout seul : c'est quand l'argent sort réellement qu'on
 			l'enregistre. Tant que la dépense n'existe pas, l'argent collecté reste visible dans les soldes
-			— celui qui le détient le doit toujours.
+ celui qui le détient le doit toujours.
 		</p>
 	{/if}
 </main>

@@ -114,7 +114,7 @@
 </script>
 
 <svelte:head>
-	<title>Plus — Ardoise</title>
+	<title>Plus · Ardoise</title>
 </svelte:head>
 
 <main class="page">
@@ -146,14 +146,6 @@
 		{/each}
 	</ul>
 
-	<!-- Le pied de page légal global est masqué dans un groupe, où la barre
-	     d'onglets occupe le bas de l'écran : les liens restent joignables ici. -->
-	<nav class="legal" aria-label="Informations légales">
-		<a href="/legal/mentions-legales">Mentions légales</a>
-		<a href="/legal/cgu">CGU</a>
-		<a href="/legal/cgv">CGV</a>
-		<a href="/legal/confidentialite">Confidentialité</a>
-	</nav>
 </main>
 
 <style>
@@ -215,22 +207,4 @@
 		color: var(--faint);
 	}
 
-	.legal {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 1rem;
-		justify-content: center;
-		margin-top: 2rem;
-		font-size: 0.75rem;
-	}
-
-	.legal a {
-		color: var(--faint);
-		text-decoration: none;
-	}
-
-	.legal a:hover {
-		color: var(--ink);
-		text-decoration: underline;
-	}
 </style>

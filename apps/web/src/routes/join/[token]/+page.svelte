@@ -55,7 +55,7 @@
 </script>
 
 <svelte:head>
-	<title>Rejoindre un groupe — Ardoise</title>
+	<title>Rejoindre un groupe · Ardoise</title>
 </svelte:head>
 
 <main class="page">
@@ -64,7 +64,7 @@
 	{:else if error && !preview}
 		<h1>Lien inutilisable</h1>
 		<p class="alert alert-error" role="alert">{error}</p>
-		<p class="lede">Demandez un nouveau lien à la personne qui vous a invité — ils expirent vite, exprès.</p>
+		<p class="lede">Demandez un nouveau lien à la personne qui vous a invité : ils expirent vite, exprès.</p>
 		<a class="btn btn-secondary" href="/">Aller à l'accueil</a>
 	{:else if preview}
 		<p class="invited-to">Invitation à rejoindre</p>

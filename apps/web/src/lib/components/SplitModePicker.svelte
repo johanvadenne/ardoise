@@ -166,8 +166,8 @@
 				return {
 					text:
 						gap > 0
-							? `Total : ${rounded} % — il manque ${gap} %`
-							: `Total : ${rounded} % — ${-gap} % de trop`,
+							? `Total : ${rounded} %, il manque ${gap} %`
+							: `Total : ${rounded} %, ${-gap} % de trop`,
 					ok: false,
 				};
 			}
@@ -296,9 +296,9 @@
 					     pas dans le formulaire de dépense de quelqu'un d'autre. -->
 					<span class="computed tabular">
 						{#if formState.participating[member.memberId]}
-							{prorataShares?.get(member.memberId)?.toLocaleString('fr-FR') ?? '—'} %
+							{prorataShares?.get(member.memberId)?.toLocaleString('fr-FR') ?? '·'} %
 						{:else}
-							—
+							·
 						{/if}
 					</span>
 				{:else}

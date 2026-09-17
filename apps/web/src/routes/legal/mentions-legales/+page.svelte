@@ -1,5 +1,5 @@
 <svelte:head>
-	<title>Mentions légales — Ardoise</title>
+	<title>Mentions légales · Ardoise</title>
 </svelte:head>
 
 <h1>Mentions légales</h1>
@@ -21,7 +21,7 @@
 <h2>Hébergement</h2>
 <p>
 	Le site et les données des utilisateurs sont hébergés par Infomaniak Network SA,
-	rue Eugène-Marziano 25, 1227 Les Acacias, Genève, Suisse (IDE CHE-103.167.648) —
+	rue Eugène-Marziano 25, 1227 Les Acacias, Genève, Suisse (IDE CHE-103.167.648),
 	<a href="https://www.infomaniak.com" rel="noreferrer">www.infomaniak.com</a>.
 </p>
 <p>
