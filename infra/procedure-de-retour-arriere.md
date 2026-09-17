@@ -74,3 +74,21 @@ Un seul suffit.
 - Écrire ce qui s'est passé pendant que c'est frais, avant de chercher le
   correctif.
 - Ne pas redéployer le même jour.
+
+## Piège de déploiement : `docker compose up -d` ne suffit pas toujours
+
+Une image reconstruite sous la même étiquette (`zero-web:latest`) ne
+provoque pas systématiquement la recréation du conteneur : Compose a répondu
+« Started » sans rien remplacer, et le serveur a continué de servir l'ancien
+build pendant plusieurs minutes. Le symptôme est trompeur : le fichier
+attendu répond 200, mais avec le contenu de la coquille HTML, parce que le
+`try_files` de Caddy renvoie `index.html` pour tout ce qu'il ne trouve pas.
+
+En cas de doute après un déploiement :
+
+```bash
+docker compose up -d --force-recreate web
+docker exec infra-web-1 ls -la /srv/web/ | head
+```
+
+Vérifier le **contenu** servi, pas seulement le code HTTP.
