@@ -1,0 +1,14 @@
+[Unit]
+Description=Sauvegarde quotidienne d'Ardoise
+
+[Timer]
+# 3 h 15 UTC : personne ne saisit de dépense à cette heure-là, et l'heure
+# décalée évite la minute ronde où tous les crons du monde se réveillent.
+OnCalendar=*-*-* 03:15:00 UTC
+# Le VPS peut être éteint ou redémarré : sans ça, une nuit manquée est
+# perdue pour toujours.
+Persistent=true
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

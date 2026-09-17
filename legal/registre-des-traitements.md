@@ -66,16 +66,17 @@ Pas de DPO désigné : la désignation n'est pas obligatoire ici (pas de suivi s
 
 ## Traitement 5 — Sauvegardes
 
-> **Non encore en place au 16 septembre 2026.** Le script `infra/backup.sh` existe mais n'est ni
-> planifié ni configuré sur le serveur. Tant que ce n'est pas fait, la mention « sauvegardes
-> régulières » ne doit figurer dans aucun document publié. Description de la cible :
+En place depuis le 17 septembre 2026 (`infra/backup.sh`, minuterie systemd `ardoise-backup.timer`).
+Une restauration a été exercée le jour même dans une base jetable, et les 18 tables comparées à la
+production. Voir `infra/sauvegardes.md`.
 
 - **Finalité** : garantir la disponibilité et la récupération des données en cas d'incident.
 - **Base légale** : intérêt légitime (continuité de service).
-- **Données traitées** : copie intégrale de la base de données.
-- **Destinataires** : aucun tiers en clair — la sauvegarde est chiffrée avant de quitter le serveur.
-- **Durée de conservation** : rotation à 30 jours ; au-delà, plus aucune copie ne subsiste.
-- **Mesures de sécurité** : chiffrement `age` avec une clé publique dont la clé privée n'est **pas** présente sur le serveur ; dépôt de destination privé. `[À REMPLIR — destination retenue]`
+- **Données traitées** : copie intégrale de la base de données **et** des justificatifs (photos de reçus), qui vivent dans un volume distinct.
+- **Destinataires** : aucun tiers en clair — la sauvegarde est chiffrée avant d'être écrite sur le disque.
+- **Durée de conservation** : rotation à 30 jours, appliquée sur le serveur **et** sur toute copie hors-site ; au-delà, plus aucune copie ne subsiste.
+- **Mesures de sécurité** : chiffrement `age` avec une clé publique ; la clé privée n'est **pas** présente sur le serveur, de sorte qu'une compromission du VPS ne livre que des archives illisibles.
+- **Limite connue** : la copie hors-site est **manuelle** à ce jour. Le serveur reste seul détenteur permanent des archives ; sa perte resterait une perte de données récentes. `[À REMPLIR — destination distante retenue pour automatiser la recopie]`
 
 ## Droits des personnes
 

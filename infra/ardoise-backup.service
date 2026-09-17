@@ -1,0 +1,13 @@
+[Unit]
+Description=Sauvegarde chiffrée d'Ardoise (base + justificatifs)
+# Sans réseau ni Docker, le script échouerait bruyamment toutes les nuits.
+Requires=docker.service
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+User=debian
+WorkingDirectory=/home/debian/ardoise/infra
+ExecStart=/home/debian/ardoise/infra/backup.sh
+# Une sauvegarde qui traîne indéfiniment bloque le timer suivant.
+TimeoutStartSec=30min
