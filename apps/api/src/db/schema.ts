@@ -207,3 +207,23 @@ export const revokedDevices = pgTable('revoked_devices', {
   groupId: uuid('group_id').notNull(),
   revokedAt: timestamp('revoked_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * Les abonnements aux notifications du téléphone (Web Push).
+ *
+ * Hors du journal, comme les emails et les IBAN : l'URL d'endpoint identifie
+ * un appareil, donc une personne. Un journal append-only ne permettrait ni de
+ * la corriger, ni de l'effacer.
+ *
+ * Clé primaire sur l'endpoint et non sur (groupe, membre) : une personne peut
+ * vouloir être prévenue sur son téléphone **et** sa tablette, et révoquer
+ * l'un ne doit pas faire taire l'autre.
+ */
+export const pushSubscriptions = pgTable('push_subscriptions', {
+  endpoint: text('endpoint').primaryKey(),
+  groupId: uuid('group_id').notNull(),
+  memberId: uuid('member_id').notNull(),
+  p256dh: text('p256dh').notNull(),
+  auth: text('auth').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});

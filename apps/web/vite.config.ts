@@ -22,6 +22,11 @@ export default defineConfig({
 			workbox: {
 				globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
 				navigateFallback: '/',
+				// Les gestionnaires `push` et `notificationclick`, que la génération
+				// automatique ne sait pas produire. Un fichier importé plutôt que la
+				// stratégie `injectManifest` : on garde le cache hors ligne engendré,
+				// qui fonctionne, et on n'ajoute que ce qui lui manque.
+				importScripts: ['/push-sw.js'],
 			},
 			manifest: {
 				name: 'Ardoise',

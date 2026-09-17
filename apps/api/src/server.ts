@@ -10,6 +10,8 @@ import { PostgresMemberIbanStore } from './member-iban-store.postgres.js';
 import { parseEncryptionKey } from './crypto/secret-box.js';
 import { createEcbRateProvider } from './rate-provider.ecb.js';
 import { PostgresDeviceRevocationStore } from './device-revocation-store.postgres.js';
+import { PostgresPushSubscriptionStore } from './push-subscription-store.postgres.js';
+import { createWebPushSender, noopPushSender } from './push-sender.js';
 import type { PaymentProvider } from './payment-provider.js';
 import { StripePaymentProvider } from './payment-provider.stripe.js';
 import { initSentry } from './sentry.js';
@@ -61,7 +63,16 @@ const emailProvider: EmailProvider | null =
 const ibanKeyRaw = process.env['IBAN_ENCRYPTION_KEY'];
 const ibanEncryptionKey = ibanKeyRaw ? parseEncryptionKey(ibanKeyRaw) : null;
 
+// Les notifications du téléphone. Sans paire de clés VAPID, rien n'est envoyé
+// et l'écran de réglage le dit : l'application tourne exactement comme avant.
+// Générer une paire :
+//   npx web-push generate-vapid-keys
+const vapidPublicKey = process.env['VAPID_PUBLIC_KEY'] ?? '';
+const vapidPrivateKey = process.env['VAPID_PRIVATE_KEY'] ?? '';
+const vapidSubject = process.env['VAPID_SUBJECT'] ?? 'mailto:contact@vad-n.fr';
+
 const db = createDatabase(databaseUrl);
+const pushSubscriptionStore = new PostgresPushSubscriptionStore(db);
 const app = createApp({
   eventStore: new PostgresEventStore(db),
   inviteStore: new PostgresInviteStore(db),
@@ -79,6 +90,16 @@ const app = createApp({
   // « indisponible » et la saisie manuelle prend le relais.
   rateProvider: createEcbRateProvider(),
   deviceRevocationStore: new PostgresDeviceRevocationStore(db),
+  pushSubscriptionStore,
+  pushSender:
+    vapidPublicKey && vapidPrivateKey
+      ? createWebPushSender(
+          pushSubscriptionStore,
+          { publicKey: vapidPublicKey, privateKey: vapidPrivateKey, subject: vapidSubject },
+          publicAppUrl,
+        )
+      : noopPushSender,
+  vapidPublicKey,
 });
 
 serve({ fetch: app.fetch, port }, (info) => {

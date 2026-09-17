@@ -4,7 +4,15 @@
 	import { goto } from '$app/navigation';
 	import type { NotificationLevel, SerializedProjections } from '@zero/core';
 	import { PUBLIC_API_BASE_URL } from '$env/static/public';
-	import { fetchMemberEmail, linkMemberEmail, unlinkMemberEmail } from '$lib/api-client.js';
+	import {
+		deletePushSubscription,
+		fetchMemberEmail,
+		fetchVapidPublicKey,
+		linkMemberEmail,
+		savePushSubscription,
+		unlinkMemberEmail,
+	} from '$lib/api-client.js';
+	import { currentPushState, disablePush, enablePush, type PushState } from '$lib/push.js';
 	import { setNotificationLevel } from '$lib/commands/members.js';
 	import { loadProjections, replayGroup } from '$lib/replay.js';
 	import { getSession, type GroupSession } from '$lib/session.js';
@@ -35,6 +43,11 @@
 	let error = $state<string | null>(null);
 	let saved = $state(false);
 
+	let pushState = $state<PushState>('unsupported');
+	let pushBusy = $state(false);
+	/** Vide tant qu'on n'a pas interrogé le serveur, ou s'il n'en a pas. */
+	let vapidKey = $state('');
+
 	const me = $derived(
 		(projections?.members ?? []).find((m) => m.memberId === session?.memberId) ?? null,
 	);
@@ -62,6 +75,14 @@
 			linkedEmail = null;
 		} finally {
 			loading = false;
+		}
+
+		pushState = await currentPushState();
+		try {
+			vapidKey = (await fetchVapidPublicKey()).publicKey;
+		} catch {
+			// Serveur injoignable : on ne propose pas une activation qui échouerait.
+			vapidKey = '';
 		}
 	});
 
@@ -98,6 +119,45 @@
 		}
 	}
 
+	async function handleEnablePush() {
+		if (!session || !vapidKey) return;
+		pushBusy = true;
+		error = null;
+		try {
+			const subscription = await enablePush(vapidKey);
+			if (!subscription) {
+				// Refus de l'autorisation : ce n'est pas une erreur, c'est une
+				// réponse. On relit l'état plutôt que d'afficher un message rouge.
+				pushState = await currentPushState();
+				return;
+			}
+			await savePushSubscription(groupId, session.deviceToken, subscription);
+			pushState = 'enabled';
+		} catch (err) {
+			error = err instanceof Error ? err.message : 'Impossible d’activer les notifications.';
+		} finally {
+			pushBusy = false;
+		}
+	}
+
+	async function handleDisablePush() {
+		if (!session) return;
+		pushBusy = true;
+		error = null;
+		try {
+			const endpoint = await disablePush();
+			// L'ordre compte : on se désabonne d'abord côté navigateur. Si le
+			// serveur est injoignable, l'appareil ne reçoit déjà plus rien, et la
+			// ligne morte sera nettoyée au premier envoi qui échoue.
+			if (endpoint) await deletePushSubscription(groupId, session.deviceToken, endpoint);
+			pushState = await currentPushState();
+		} catch (err) {
+			error = err instanceof Error ? err.message : 'Impossible de désactiver les notifications.';
+		} finally {
+			pushBusy = false;
+		}
+	}
+
 	async function handleLevel(next: NotificationLevel) {
 		if (!session || next === level) return;
 		error = null;
@@ -125,6 +185,37 @@
 	{#if error}
 		<p class="alert alert-error" role="alert">{error}</p>
 	{/if}
+
+	<div class="section-head"><h2>Sur ce téléphone</h2></div>
+	<section class="card block">
+		<p class="explain">
+			Une notification quand quelqu'un ajoute une dépense, et quand on vous rembourse.
+		</p>
+
+		{#if pushState === 'unsupported'}
+			<p class="muted">Ce navigateur ne sait pas les afficher.</p>
+		{:else if pushState === 'denied'}
+			<p class="muted">
+				Les notifications sont bloquées pour ce site. Le navigateur ne redemandera pas : il faut les
+				réautoriser dans ses réglages.
+			</p>
+		{:else if !vapidKey}
+			<p class="muted">Pas encore disponibles sur ce serveur.</p>
+		{:else if pushState === 'enabled'}
+			<button class="btn btn-secondary" onclick={handleDisablePush} disabled={pushBusy}>
+				{pushBusy ? 'Désactivation…' : 'Désactiver sur cet appareil'}
+			</button>
+		{:else}
+			<button class="btn btn-accent" onclick={handleEnablePush} disabled={pushBusy}>
+				{pushBusy ? 'Activation…' : 'Activer les notifications'}
+			</button>
+		{/if}
+
+		<!-- Le réglage porte sur **cet appareil**, pas sur la personne : le même
+		     membre peut vouloir être prévenu sur son téléphone et pas sur la
+		     tablette posée dans la cuisine. -->
+		<p class="hint">Réglage propre à cet appareil. « Rien » ci-dessous coupe tout, partout.</p>
+	</section>
 
 	<div class="section-head"><h2>Votre adresse email</h2></div>
 	<section class="card block">

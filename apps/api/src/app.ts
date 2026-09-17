@@ -36,6 +36,10 @@ import { WebhookSignatureError, type PaymentProvider, type PricingPlan } from '.
 import { findLockedIncomingEvent } from './period-lock.js';
 import { captureError } from './sentry.js';
 import { InMemoryDeviceRevocationStore } from './device-revocation-store.memory.js';
+import { InMemoryPushSubscriptionStore } from './push-subscription-store.memory.js';
+import type { PushSubscriptionStore } from './push-subscription-store.js';
+import { planPushMessages } from './push-notifications.js';
+import { noopPushSender, type PushSender } from './push-sender.js';
 import type { DeviceRevocationStore } from './device-revocation-store.js';
 import type { RateProvider } from './rate-provider.js';
 import type { Storage } from './storage.js';
@@ -74,6 +78,16 @@ export interface AppDeps {
    * `server.ts` passe l'adaptateur Postgres.
    */
   readonly deviceRevocationStore?: DeviceRevocationStore;
+  /** Les abonnements aux notifications du téléphone. Hors journal : donnée personnelle. */
+  readonly pushSubscriptionStore?: PushSubscriptionStore;
+  /**
+   * L'envoi des notifications. Par défaut, celui qui ne fait rien : sans clés
+   * VAPID configurées, l'application tourne exactement comme avant, et
+   * personne ne reçoit rien — plutôt qu'une erreur à chaque dépense.
+   */
+  readonly pushSender?: PushSender;
+  /** La clé publique VAPID, servie au client. Vide : aucune notification possible. */
+  readonly vapidPublicKey?: string;
 }
 
 const MAX_EVENTS_PER_BATCH = 500;
@@ -112,6 +126,13 @@ const ibanBodySchema = z.object({ iban: z.string().min(15).max(42) });
 // Le rôle porté par un lien d'invitation (V2, lot B5). Facultatif : un lien
 // sans rôle laisse le nouveau venu au rôle par défaut, comme avant ce lot.
 const inviteBodySchema = z.object({ role: z.enum(['admin', 'contributor', 'reader']).optional() });
+// L'abonnement aux notifications, tel que le navigateur le rend. Le membre
+// n'y figure pas : il vient du jeton d'appareil, sans quoi n'importe qui
+// s'abonnerait aux notifications de n'importe qui.
+const pushSubscriptionSchema = z.object({
+  endpoint: z.string().url().max(1000),
+  keys: z.object({ p256dh: z.string().min(1).max(200), auth: z.string().min(1).max(200) }),
+});
 
 /**
  * Le jeton d'un lien de consultation. 256 bits d'aléa : il ouvre les données
@@ -148,6 +169,9 @@ export function createApp({
   publicAppUrl = '',
   rateProvider = null,
   deviceRevocationStore = new InMemoryDeviceRevocationStore(),
+  pushSubscriptionStore = new InMemoryPushSubscriptionStore(),
+  pushSender = noopPushSender,
+  vapidPublicKey = '',
 }: AppDeps) {
   const app = new Hono<{ Variables: AuthVariables }>();
 
@@ -399,7 +423,60 @@ export function createApp({
       ).catch(captureError);
     }
 
+    // Notifications du téléphone. Même principe que les emails de clôture :
+    // après l'écriture, sans attendre l'envoi pour répondre. Personne ne doit
+    // patienter derrière un service de push pour voir sa dépense enregistrée,
+    // et une notification perdue ne doit pas ressembler à une dépense perdue.
+    //
+    // Les projections sont recalculées avec les nouveaux événements : sans
+    // ça, un membre ajouté dans le même lot ne serait pas prévenu.
+    void (async () => {
+      const after = await loadGroupProjections(eventStore, groupId);
+      const messages = planPushMessages(parsedBody.data.events, after, device.memberId);
+      await pushSender.send(groupId, messages);
+    })().catch(captureError);
+
     return c.json({ results });
+  });
+
+  // --- Notifications du téléphone (Web Push) ---------------------------
+
+  // Publique et sans authentification : c'est une clé **publique**, et le
+  // client en a besoin avant de pouvoir s'abonner. Servie par le serveur
+  // plutôt que figée à la compilation, pour qu'une rotation de clés ne
+  // demande pas de reconstruire l'application web.
+  app.get('/v1/push/vapid-public-key', (c) => c.json({ publicKey: vapidPublicKey }));
+
+  app.put('/v1/groups/:id/push-subscription', async (c) => {
+    const groupId = c.req.param('id');
+    const body: unknown = await c.req.json().catch(() => null);
+    const parsed = pushSubscriptionSchema.safeParse(body);
+    if (!parsed.success) {
+      return c.json({ error: 'invalid_body', message: 'Abonnement invalide.' }, 400);
+    }
+
+    await pushSubscriptionStore.upsert({
+      groupId,
+      // Le membre vient du jeton d'appareil, jamais du corps de la requête :
+      // sinon n'importe qui s'abonnerait aux notifications de n'importe qui.
+      memberId: c.get('device').memberId,
+      endpoint: parsed.data.endpoint,
+      p256dh: parsed.data.keys.p256dh,
+      auth: parsed.data.keys.auth,
+      createdAt: new Date().toISOString(),
+    });
+
+    return c.json({ ok: true });
+  });
+
+  app.delete('/v1/groups/:id/push-subscription', async (c) => {
+    const body: unknown = await c.req.json().catch(() => null);
+    const parsed = z.object({ endpoint: z.string().min(1) }).safeParse(body);
+    if (!parsed.success) {
+      return c.json({ error: 'invalid_body', message: 'Abonnement invalide.' }, 400);
+    }
+    await pushSubscriptionStore.remove(parsed.data.endpoint);
+    return c.json({ ok: true });
   });
 
   // --- Récapitulatif par email (V1.1, lot C) ---------------------------
@@ -777,6 +854,9 @@ export function createApp({
     // Plus de groupe, plus de jetons à révoquer : la liste n'aurait plus rien
     // à garder, et elle est de toute façon reconstructible depuis le journal.
     await deviceRevocationStore.removeAllForGroup(groupId);
+    // Les abonnements aux notifications aussi : une URL d'endpoint identifie
+    // un appareil, et l'effacement d'un groupe doit être complet.
+    await pushSubscriptionStore.removeForGroup(groupId);
     await eventStore.deleteGroup(groupId);
 
     return c.body(null, 204);

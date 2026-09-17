@@ -38,6 +38,11 @@ services:
       # Doit correspondre au volume monté ci-dessous, sinon les justificatifs
       # sont écrits dans le conteneur et disparaissent au redémarrage.
       ATTACHMENTS_DIR: /data/attachments
+      # Notifications du téléphone. Sans cette paire, rien n'est envoyé et
+      # l'écran de réglage le dit : aucune fonction ne casse.
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:contact@vad-n.fr}
     depends_on:
       postgres:
         condition: service_healthy

@@ -303,3 +303,34 @@ export function unlinkMemberIban(
     headers: { Authorization: `Bearer ${deviceToken}` },
   });
 }
+
+// --- Notifications du téléphone -------------------------------------------
+
+/** La clé publique VAPID du serveur. Vide : aucune notification n'est possible. */
+export function fetchVapidPublicKey(): Promise<{ publicKey: string }> {
+  return request('/v1/push/vapid-public-key');
+}
+
+export function savePushSubscription(
+  groupId: string,
+  deviceToken: string,
+  subscription: { endpoint: string; keys: { p256dh: string; auth: string } },
+): Promise<{ ok: true }> {
+  return request(`/v1/groups/${groupId}/push-subscription`, {
+    method: 'PUT',
+    headers: { Authorization: `Bearer ${deviceToken}`, 'content-type': 'application/json' },
+    body: JSON.stringify(subscription),
+  });
+}
+
+export function deletePushSubscription(
+  groupId: string,
+  deviceToken: string,
+  endpoint: string,
+): Promise<{ ok: true }> {
+  return request(`/v1/groups/${groupId}/push-subscription`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${deviceToken}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ endpoint }),
+  });
+}
