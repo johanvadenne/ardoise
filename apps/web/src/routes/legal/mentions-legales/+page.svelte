@@ -11,7 +11,7 @@
 	SIRET 10343919600017 (SIREN 103 439 196).
 </p>
 <p>
-	Adresse de correspondance : 36 rue Catherine de Thouars, 85700 Pouzauges<br />
+	Adresse de correspondance : 37 rue Catherine de Thouars, 85700 Pouzauges<br />
 	Contact : <a href="mailto:contact@vad-n.fr">contact@vad-n.fr</a>
 </p>
 

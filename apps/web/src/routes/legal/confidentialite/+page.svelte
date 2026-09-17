@@ -7,7 +7,7 @@
 <h2>1. Responsable du traitement</h2>
 <p>
 	Johan Vadenne, exerçant sous le nom commercial VAD-N Numérique, entrepreneur individuel
-	(micro-entreprise), SIRET 10343919600017, 36 rue Catherine de Thouars,
+	(micro-entreprise), SIRET 10343919600017, 37 rue Catherine de Thouars,
 	85700 Pouzauges, est responsable du
 	traitement des données décrites ci-dessous. Contact :
 	<a href="mailto:contact@vad-n.fr">contact@vad-n.fr</a>.
