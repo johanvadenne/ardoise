@@ -36,8 +36,19 @@ export default defineConfig({
 				background_color: '#fafafa',
 				theme_color: '#fafafa',
 				icons: [
-					{ src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
-					{ src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+					{ src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+					{ src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+					// Sans variante `maskable`, Android ne fait pas confiance à
+					// l'icône : il la rétrécit dans une pastille blanche posée au
+					// milieu du cadre, et elle ne ressemble plus à aucune autre
+					// icône de l'écran d'accueil. Celle-ci est à fond perdu, avec
+					// le dessin resserré dans la zone que le masque ne rogne pas.
+					{
+						src: '/icon-maskable-512.png',
+						sizes: '512x512',
+						type: 'image/png',
+						purpose: 'maskable',
+					},
 				],
 			},
 		}),
