@@ -549,6 +549,31 @@
 	</form>
 	<section class="invite">
 		<h2>Inviter</h2>
+
+		{#if iAmAdmin}
+			<!-- Le rôle se choisit **avant** le QR : changer la liste regénère le
+			     lien, donc le code affiché porte toujours le rôle affiché. Le
+			     réglage placé sous le QR laissait croire qu'il s'appliquait au
+			     code déjà là. -->
+			<label class="field invite-role">
+				Rôle donné par ce lien
+				<select
+					value={inviteRole ?? ''}
+					onchange={(e) => {
+						inviteRole = e.currentTarget.value
+							? (e.currentTarget.value as MemberRole)
+							: undefined;
+						void handleCreateInvite();
+					}}
+				>
+					<option value="">Ne rien imposer</option>
+					{#each MEMBER_ROLES as option (option)}
+						<option value={option}>{roleLabel(option)}</option>
+					{/each}
+				</select>
+			</label>
+		{/if}
+
 		{#if inviteLink}
 			<!-- Le QR évite le passage par une messagerie : la personne en face
 			     scanne et entre, sans qu'un lien d'invitation traîne dans une
@@ -568,34 +593,6 @@
 			<p class="hint">Génération du lien…</p>
 		{:else}
 			<button class="btn btn-secondary" onclick={handleCreateInvite}>Générer un lien</button>
-		{/if}
-
-		{#if iAmAdmin}
-			<label class="field invite-role">
-				Rôle donné par ce lien
-				<select
-					value={inviteRole ?? ''}
-					onchange={(e) =>
-						(inviteRole = e.currentTarget.value ? (e.currentTarget.value as MemberRole) : undefined)}
-				>
-					<option value="">Ne rien imposer</option>
-					{#each MEMBER_ROLES as option (option)}
-						<option value={option}>{roleLabel(option)}</option>
-					{/each}
-				</select>
-			</label>
-			<!-- Le sélecteur restait caché dès qu'un lien existait : on ne pouvait
-			     plus choisir de rôle sans révoquer d'abord, ce qui donnait
-			     l'impression que le réglage ne servait à rien. -->
-			{#if inviteLink}
-				<button class="btn btn-ghost btn-sm" onclick={handleCreateInvite} disabled={creatingInvite}>
-					{creatingInvite ? 'Génération…' : 'Regénérer le lien avec ce rôle'}
-				</button>
-			{/if}
-			<p class="hint">
-				Le rôle ne s'applique qu'à un membre qui n'en a pas encore. Il ne rétrograde jamais
-				quelqu'un qui rattache un second appareil.
-			</p>
 		{/if}
 	</section>
 </main>
@@ -728,7 +725,8 @@
 		padding: 0.6rem 0.75rem;
 		font-size: 0.85rem;
 		word-break: break-all;
-		margin: 0 0 0.75rem;
+		/* Le lien collait au QR code, les deux se lisaient comme un seul bloc. */
+		margin: 0.9rem 0 0.75rem;
 	}
 
 	.invite-actions {

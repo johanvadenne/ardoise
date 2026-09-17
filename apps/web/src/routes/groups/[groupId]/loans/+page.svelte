@@ -23,6 +23,7 @@
 	import Modal from '$lib/components/Modal.svelte';
 	import { loadProjections, loadDomainEventsForBalances, replayGroup } from '$lib/replay.js';
 	import { getSession, type GroupSession } from '$lib/session.js';
+	import { ensureEntitled } from '$lib/gate.js';
 	import { getCachedSubscription, isGroupEntitled } from '$lib/subscription.js';
 	import { createHttpSyncApi, syncGroup } from '$lib/sync.js';
 
@@ -101,10 +102,7 @@
 		// locale, pour ne pas laisser un rejet serveur survenir en silence en
 		// arrière-plan.
 		const lock = gateLoans(await getCachedSubscription(groupId), activeLoans.length, new Date());
-		if (lock.locked) {
-			error = lock.reason ?? 'Fonction réservée aux groupes abonnés.';
-			return;
-		}
+		if (!(await ensureEntitled(groupId, lock))) return;
 
 		saving = true;
 		try {

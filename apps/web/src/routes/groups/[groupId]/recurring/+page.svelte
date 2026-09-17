@@ -12,6 +12,7 @@
 	} from '@zero/core';
 	import { PUBLIC_API_BASE_URL } from '$env/static/public';
 	import PremiumBadge from '$lib/components/PremiumBadge.svelte';
+	import InfoHint from '$lib/components/InfoHint.svelte';
 	import Modal from '$lib/components/Modal.svelte';
 	import SplitModePicker from '$lib/components/SplitModePicker.svelte';
 	import {
@@ -25,6 +26,7 @@
 	import { loadProjections, replayGroup } from '$lib/replay.js';
 	import { getSession, type GroupSession } from '$lib/session.js';
 	import { createHttpSyncApi, syncGroup } from '$lib/sync.js';
+	import { ensureEntitled } from '$lib/gate.js';
 	import { getCachedSubscription, isGroupEntitled } from '$lib/subscription.js';
 
 	const groupId = page.params.groupId as string;
@@ -159,10 +161,7 @@
 		// modèle déjà existant reste modifiable même si l'abonnement a expiré.
 		if (!editingId) {
 			const lock = gateRecurringExpenses(await getCachedSubscription(groupId), new Date());
-			if (lock.locked) {
-				error = lock.reason ?? 'Fonction réservée aux groupes premium.';
-				return;
-			}
+			if (!(await ensureEntitled(groupId, lock))) return;
 		}
 
 		saving = true;
@@ -219,14 +218,13 @@
 		Dépenses récurrentes
 		{#if !entitled}<PremiumBadge />{/if}
 	</h1>
-	<p class="lede">
-		Loyer, box internet, électricité : saisis une fois, générés automatiquement chaque mois. Un
-		montant qui change tous les mois se marque « variable » · Ardoise vous demandera de le confirmer au
-		lieu de l'inventer.
-		{#if !entitled}
-			<a href="/groups/{groupId}/pricing">En créer une fait partie de l'abonnement.</a>
-		{/if}
-	</p>
+	<InfoHint label="À quoi sert une dépense récurrente">
+		<p>Loyer, box internet, électricité : saisis une fois, générés automatiquement chaque mois.</p>
+		<p>
+			Un montant qui change tous les mois se marque « variable » : Ardoise vous demandera de le
+			confirmer au lieu de l'inventer.
+		</p>
+	</InfoHint>
 
 	{#if error && !formOpen}
 		<p class="alert alert-error" role="alert">{error}</p>

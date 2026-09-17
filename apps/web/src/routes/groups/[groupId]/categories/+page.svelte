@@ -114,7 +114,8 @@
 		<button class="btn btn-accent btn-sm" onclick={() => (addOpen = true)}>+ Ajouter</button>
 	</div>
 	<p class="lede">Ce que ce groupe voit quand il étiquette une dépense.</p>
-	<InfoHint summary="Masquer ne supprime rien." label="En savoir plus">
+	<InfoHint label="En savoir plus sur les catégories">
+		<p><strong>Masquer ne supprime rien.</strong></p>
 		<p>
 			Une catégorie masquée disparaît du sélecteur, mais les dépenses qui la portent la gardent :
 			rien n'est réécrit, et leur étiquette reste lisible partout, statistiques comprises.
@@ -131,9 +132,9 @@
 	{:else}
 		{#if custom.length > 0}
 			<div class="section-head"><h2>Vos catégories</h2></div>
-			<ul class="rows card">
+			<ul class="grid">
 				{#each custom as category (category.id)}
-					<li>
+					<li class="tile">
 						<span class="emoji" aria-hidden="true">{category.emoji}</span>
 						<span class="name">{category.label}</span>
 						{#if usedIds.has(category.id)}
@@ -152,9 +153,9 @@
 		{/if}
 
 		<div class="section-head"><h2>Catégories proposées</h2></div>
-		<ul class="rows card">
+		<ul class="grid">
 			{#each EXPENSE_CATEGORIES as category (category.id)}
-				<li class:off={disabled.has(category.id)}>
+				<li class="tile" class:off={disabled.has(category.id)}>
 					<span class="emoji" aria-hidden="true">{category.emoji}</span>
 					<span class="name">{category.label}</span>
 					{#if usedIds.has(category.id)}
@@ -199,19 +200,46 @@
 		gap: 1rem;
 	}
 
-	.emoji {
-		flex: none;
-		width: 1.6rem;
-		font-size: 1.15rem;
+	/* Trois par ligne. Une liste verticale de treize catégories demandait de
+	   faire défiler tout l'écran pour en masquer une seule ; en grille, tout
+	   tient sous le pouce. */
+	.grid {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 0.5rem;
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+
+	.tile {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.25rem;
+		padding: 0.7rem 0.35rem 0.5rem;
+		border: 1px solid var(--line);
+		border-radius: var(--r-lg);
+		background: var(--surface);
 		text-align: center;
 	}
 
+	.emoji {
+		font-size: 1.5rem;
+		line-height: 1;
+	}
+
 	.name {
-		flex: 1;
-		min-width: 0;
+		max-width: 100%;
+		font-size: 0.82rem;
+		font-weight: 600;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+
+	.tile .badge {
+		font-size: 0.68rem;
 	}
 
 	/* Masquée : lisible, mais visiblement mise de côté. */

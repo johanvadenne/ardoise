@@ -13,12 +13,14 @@
 	import PremiumBadge from '$lib/components/PremiumBadge.svelte';
 	import { resolveCategoryIn } from '$lib/categories.js';
 	import CategoryDonut from '$lib/components/CategoryDonut.svelte';
+	import InfoHint from '$lib/components/InfoHint.svelte';
 	import { closePeriod, reopenPeriod } from '$lib/commands/periods.js';
 	import { downloadTextFile, projectionsToCsv, projectionsToExportJson } from '$lib/export.js';
 	import { formatDateShort, formatMoney, formatMonth, shiftMonth } from '$lib/format.js';
 	import { loadProjections, loadDomainEventsForBalances, replayGroup } from '$lib/replay.js';
 	import { getSession, type GroupSession } from '$lib/session.js';
 	import { createHttpSyncApi, syncGroup } from '$lib/sync.js';
+	import { ensureEntitled } from '$lib/gate.js';
 	import { getCachedSubscription, isGroupEntitled } from '$lib/subscription.js';
 
 	const groupId = page.params.groupId as string;
@@ -111,10 +113,7 @@
 	async function handleClose() {
 		confirmingClose = false;
 		const lock = gatePeriodClosure(await getCachedSubscription(groupId), new Date());
-		if (lock.locked) {
-			error = lock.reason ?? 'Fonction réservée aux groupes premium.';
-			return;
-		}
+		if (!(await ensureEntitled(groupId, lock))) return;
 
 		working = true;
 		error = null;
@@ -149,10 +148,7 @@
 	// réservés aux groupes premium (section 8).
 	async function withExportGate(action: () => void) {
 		const lock = gateDetailedExport(await getCachedSubscription(groupId), new Date());
-		if (lock.locked) {
-			error = lock.reason ?? 'Fonction réservée aux groupes premium.';
-			return;
-		}
+		if (!(await ensureEntitled(groupId, lock))) return;
 		action();
 	}
 
@@ -313,12 +309,14 @@
 				</button>
 			{/if}
 		{:else}
-			<p class="explain">
-				Clôturer fige les {periodExpenses.length}
-				{periodExpenses.length > 1 ? 'dépenses' : 'dépense'} de ce mois et reporte les soldes sur le
-				mois suivant. Rien n'est effacé : le mois reste consultable, et vous pouvez toujours le
-				rouvrir.
-			</p>
+			<InfoHint label="Ce que fait une clôture">
+				<p>
+					Clôturer fige les {periodExpenses.length}
+					{periodExpenses.length > 1 ? 'dépenses' : 'dépense'} de ce mois et reporte les soldes sur
+					le mois suivant.
+				</p>
+				<p>Rien n'est effacé : le mois reste consultable, et vous pouvez toujours le rouvrir.</p>
+			</InfoHint>
 			{#if confirmingClose}
 				<div class="recap">
 					<p>
@@ -363,10 +361,6 @@
 			{#if !entitled}<PremiumBadge compact />{/if}
 		</button>
 	</div>
-	<p class="hint no-print">
-		L'export JSON contient l'intégralité de vos données et n'est jamais restreint : c'est la garantie
-		que vous pouvez partir avec.
-	</p>
 </main>
 
 <style>

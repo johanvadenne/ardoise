@@ -1,18 +1,47 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import InstallButton from '$lib/components/InstallButton.svelte';
+	import { createDemoGroupIfNeeded, demoAlreadyOffered } from '$lib/demo-group.js';
+	import { resolveGroupKind } from '$lib/group-kinds.js';
+	import { loadProjections } from '$lib/replay.js';
 	import { listSessions, type GroupSession } from '$lib/session.js';
 
 	let sessions = $state<GroupSession[]>([]);
+	/**
+	 * L'étiquette de type par groupe. Absente de la session, qui ne retient que
+	 * de quoi ouvrir le groupe : on la lit sur la projection, déjà en cache
+	 * local, plutôt que d'ajouter un champ que les sessions déjà enregistrées
+	 * n'auraient pas.
+	 */
+	let kinds = $state<Record<string, string | undefined>>({});
+	let creatingDemo = $state(false);
 	// `listSessions` lit le stockage local, indisponible au rendu statique :
 	// tant qu'on n'a pas monté, on ne sait pas encore si l'écran doit montrer
 	// une liste de groupes ou la présentation du produit. Afficher la seconde
 	// puis la remplacer ferait clignoter l'écran à chaque ouverture.
 	let ready = $state(false);
 
-	onMount(() => {
+	onMount(async () => {
 		sessions = listSessions();
 		ready = true;
+
+		// Au tout premier lancement, un groupe de démonstration est créé pour
+		// qu'il y ait quelque chose à regarder : un écran vide n'apprend rien de
+		// ce que fait l'application. Il se supprime comme n'importe quel groupe,
+		// et ne revient jamais une fois supprimé.
+		if (sessions.length === 0 && !demoAlreadyOffered()) {
+			creatingDemo = true;
+			const demoId = await createDemoGroupIfNeeded();
+			creatingDemo = false;
+			if (demoId) sessions = listSessions();
+		}
+
+		// Après l'affichage : une icône qui manque une fraction de seconde vaut
+		// mieux qu'une liste de groupes qui attend une lecture de base.
+		for (const session of sessions) {
+			const projections = await loadProjections(session.groupId).catch(() => null);
+			kinds = { ...kinds, [session.groupId]: projections?.groups[0]?.kind };
+		}
 	});
 </script>
 
@@ -30,14 +59,22 @@
 	</header>
 
 	{#if ready}
-		{#if sessions.length > 0}
+		{#if creatingDemo && sessions.length === 0}
+			<p class="card empty">Préparation d'un groupe de démonstration…</p>
+		{:else if sessions.length > 0}
 			<div class="section-head">
 				<h2>Vos groupes</h2>
 			</div>
 			<ul class="rows card groups">
 				{#each sessions as session (session.groupId)}
+					{@const kind = resolveGroupKind(kinds[session.groupId])}
 					<li>
 						<a href="/groups/{session.groupId}/expenses">
+							{#if kind}
+								<span class="kind" role="img" aria-label={kind.label} title={kind.label}>
+									{kind.emoji}
+								</span>
+							{/if}
 							<span class="text">
 								<span class="name">{session.groupName}</span>
 								<span class="member">en tant que {session.memberName}</span>
@@ -134,11 +171,17 @@
 		padding: 0;
 	}
 
+	.kind {
+		flex: none;
+		font-size: 1.35rem;
+		line-height: 1;
+	}
+
 	.groups a {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 1rem;
+		gap: 0.75rem;
 		width: 100%;
 		min-height: 3.5rem;
 		padding: 0.75rem 1rem;
@@ -152,6 +195,7 @@
 
 	.groups .text {
 		display: flex;
+		flex: 1;
 		flex-direction: column;
 		min-width: 0;
 	}

@@ -103,3 +103,44 @@ export async function disablePush(): Promise<string | null> {
 	await subscription.unsubscribe();
 	return endpoint;
 }
+
+/**
+ * Active les notifications sans rien demander à l'écran, quand c'est possible.
+ *
+ * Appelée à l'ouverture d'un groupe. Trois cas, et un seul déclenche une
+ * question :
+ *
+ * - autorisation **déjà donnée** : on se réabonne en silence. C'est le cas
+ *   d'un second groupe, ou d'un abonnement perdu après un vidage de cache.
+ * - autorisation **jamais demandée** : on la demande, **une seule fois**. Un
+ *   refus retenu par le navigateur est très difficile à défaire, donc on ne
+ *   redemande pas à chaque ouverture.
+ * - autorisation refusée, ou navigateur incapable : on ne fait rien.
+ *
+ * Rend l'abonnement à transmettre au serveur, ou `null` s'il n'y a rien à
+ * faire. Ne lève jamais : une notification est un confort, pas une fonction
+ * dont l'échec doit empêcher d'ouvrir un groupe.
+ */
+const ASKED_KEY = 'ardoise.push.asked';
+
+export async function autoEnablePush(
+	vapidPublicKey: string,
+): Promise<PushSubscriptionPayload | null> {
+	try {
+		if (!isPushSupported() || !vapidPublicKey) return null;
+		if (Notification.permission === 'denied') return null;
+
+		const registration = await navigator.serviceWorker.ready;
+		const existing = await registration.pushManager.getSubscription();
+		if (existing) return toPayload(existing);
+
+		if (Notification.permission === 'default') {
+			if (localStorage.getItem(ASKED_KEY) === '1') return null;
+			localStorage.setItem(ASKED_KEY, '1');
+		}
+
+		return await enablePush(vapidPublicKey);
+	} catch {
+		return null;
+	}
+}

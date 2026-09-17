@@ -3,6 +3,8 @@
 	import { page } from '$app/state';
 	import { markUnlocked, needsUnlock, verifyLockCode } from '$lib/group-lock.js';
 	import { resolveGroupKind } from '$lib/group-kinds.js';
+	import { fetchVapidPublicKey, savePushSubscription } from '$lib/api-client.js';
+	import { autoEnablePush } from '$lib/push.js';
 	import { loadProjections } from '$lib/replay.js';
 	import { searchPanel } from '$lib/search-panel.svelte.js';
 	import { getSession } from '$lib/session.js';
@@ -35,10 +37,31 @@
 	let checking = $state(false);
 
 	onMount(async () => {
-		groupName = getSession(page.params.groupId as string)?.groupName ?? '';
-		locked = await needsUnlock(page.params.groupId as string);
-		groupKind = (await loadProjections(page.params.groupId as string)).groups[0]?.kind;
+		const id = page.params.groupId as string;
+		groupName = getSession(id)?.groupName ?? '';
+		locked = await needsUnlock(id);
+		groupKind = (await loadProjections(id)).groups[0]?.kind;
+
+		// Les notifications sont actives par défaut : on les met en place à
+		// l'ouverture d'un groupe plutôt que d'attendre que quelqu'un aille les
+		// chercher dans un écran de réglages. L'autorisation n'est demandée
+		// qu'une fois, et jamais sur l'écran d'accueil — au moment où l'on entre
+		// dans un groupe, on sait de quoi il s'agit.
+		void enablePushForGroup(id);
 	});
+
+	async function enablePushForGroup(id: string) {
+		const session = getSession(id);
+		if (!session) return;
+		try {
+			const { publicKey } = await fetchVapidPublicKey();
+			const subscription = await autoEnablePush(publicKey);
+			if (subscription) await savePushSubscription(id, session.deviceToken, subscription);
+		} catch {
+			// Serveur injoignable ou refus : sans conséquence, l'écran de réglage
+			// permet de réessayer.
+		}
+	}
 
 	// Changer de groupe sans recharger la page doit rejouer le contrôle : sans
 	// ça, déverrouiller un groupe ouvrirait tous les autres.

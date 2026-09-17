@@ -10,6 +10,7 @@
 	} from '@zero/core';
 	import { PUBLIC_API_BASE_URL } from '$env/static/public';
 	import PremiumBadge from '$lib/components/PremiumBadge.svelte';
+	import InfoHint from '$lib/components/InfoHint.svelte';
 	import Modal from '$lib/components/Modal.svelte';
 	import SplitModePicker from '$lib/components/SplitModePicker.svelte';
 	import {
@@ -22,6 +23,7 @@
 	import { loadProjections, replayGroup } from '$lib/replay.js';
 	import { getSession, type GroupSession } from '$lib/session.js';
 	import { createHttpSyncApi, syncGroup } from '$lib/sync.js';
+	import { ensureEntitled } from '$lib/gate.js';
 	import { getCachedSubscription, isGroupEntitled } from '$lib/subscription.js';
 
 	const groupId = page.params.groupId as string;
@@ -122,10 +124,7 @@
 		// profil déjà existant reste modifiable même si l'abonnement a expiré.
 		if (!editingProfileId) {
 			const lock = gateSplitProfiles(await getCachedSubscription(groupId), new Date());
-			if (lock.locked) {
-				error = lock.reason ?? 'Fonction réservée aux groupes premium.';
-				return;
-			}
+			if (!(await ensureEntitled(groupId, lock))) return;
 		}
 
 		saving = true;
@@ -169,13 +168,13 @@
 		Profils de répartition
 		{#if !entitled}<PremiumBadge />{/if}
 	</h1>
-	<p class="lede">
-		Une répartition que vous réutilisez souvent, enregistrée une fois : « Courses 40/40/20 », « Tout
-		sauf Léa ». Le profil par défaut est appliqué à chaque nouvelle dépense.
-		{#if !entitled}
-			<a href="/groups/{groupId}/pricing">En créer un fait partie de l'abonnement.</a>
-		{/if}
-	</p>
+	<InfoHint label="À quoi sert un profil de répartition">
+		<p>
+			Une répartition que vous réutilisez souvent, enregistrée une fois : « Courses 40/40/20 »,
+			« Tout sauf Léa ».
+		</p>
+		<p>Le profil par défaut est appliqué à chaque nouvelle dépense.</p>
+	</InfoHint>
 
 	{#if error && !formOpen}
 		<p class="alert alert-error" role="alert">{error}</p>

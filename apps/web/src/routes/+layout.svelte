@@ -2,9 +2,31 @@
 	import '../app.css';
 	import { page } from '$app/state';
 	import favicon from '$lib/assets/favicon.svg';
+	import { onMount } from 'svelte';
 	import { initSentry } from '$lib/sentry.js';
 
 	initSentry();
+
+	onMount(async () => {
+		// Le service worker était **engendré mais jamais enregistré** : le greffon
+		// PWA produisait `sw.js` et `registerSW.js`, et rien dans la page ne les
+		// appelait. Conséquences invisibles mais réelles : aucun cache hors ligne,
+		// et surtout `navigator.serviceWorker.ready` qui ne se résolvait jamais —
+		// l'activation des notifications restait bloquée sur « Activation… »
+		// indéfiniment, sans erreur.
+		//
+		// On enregistre nous-mêmes plutôt que de compter sur l'injection
+		// automatique : une ligne explicite vaut mieux qu'un mécanisme qu'on
+		// croit actif. La mise à jour automatique continue de venir du service
+		// worker lui-même, qui appelle `skipWaiting()` et `clientsClaim()`.
+		if (!('serviceWorker' in navigator)) return;
+		try {
+			await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+		} catch {
+			// Un enregistrement refusé (contexte non sécurisé, réglage du
+			// navigateur) ne doit rien casser : l'application marche sans.
+		}
+	});
 
 	let { children } = $props();
 
