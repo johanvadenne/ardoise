@@ -2,17 +2,31 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { formatMinorUnits, type SerializedProjections } from '@zero/core';
+	import {
+		computeLoans,
+		formatMinorUnits,
+		type LoanProjection,
+		type SerializedProjections,
+	} from '@zero/core';
 	import { EXPENSE_CATEGORIES, resolveCategory } from '$lib/categories.js';
 	import { currencyName } from '$lib/currencies.js';
 	import { describePayers, formatDateShort, formatMoney, formatMonth } from '$lib/format.js';
-	import { loadProjections } from '$lib/replay.js';
+	import {
+		contributionActivity,
+		fundCallActivity,
+		loanActivity,
+		type ActivityItem,
+	} from '$lib/activity.js';
+	import { loadProjections, loadDomainEventsForBalances } from '$lib/replay.js';
 	import { searchPanel } from '$lib/search-panel.svelte.js';
 	import { getSession } from '$lib/session.js';
 
 	const groupId = page.params.groupId as string;
 
 	let projections = $state<SerializedProjections | null>(null);
+	// Les prêts ne sont pas dans les projections sérialisées : ils se calculent
+	// depuis le journal, comme sur l'écran des soldes.
+	let loans = $state<LoanProjection[]>([]);
 	let search = $state('');
 	let memberFilter = $state('');
 	let monthFilter = $state('');
@@ -69,20 +83,59 @@
 	const filteredTotal = $derived(filteredExpenses.reduce((sum, e) => sum + e.amount, 0));
 
 	/**
-	 * Une liste plate de dépenses ne dit rien du rythme des mois. Les regrouper
-	 * avec leur sous-total redonne l'information que l'utilisateur cherche
-	 * vraiment quand il fait défiler : « on a dépensé combien en août ? ».
+	 * Ce qui n'est pas une dépense mais mérite d'être vu ici : appels de fonds,
+	 * contributions, prêts. Ils vivaient derrière « Plus », et on les oubliait
+	 * aussitôt créés.
+	 *
+	 * Filtrés par la recherche et par le mois comme les dépenses, mais **jamais
+	 * comptés dans le total du mois** : un appel de fonds annonce une dépense à
+	 * venir, il n'en est pas une, et l'additionner ferait sortir l'argent deux
+	 * fois.
+	 */
+	const activity = $derived.by(() => {
+		if (!projections) return [] as ActivityItem[];
+		const viewerId = getSession(groupId)?.memberId ?? '';
+		return [
+			...fundCallActivity(projections.fundCalls, groupId),
+			...contributionActivity(projections.contributions, groupId),
+			...loanActivity(loans, groupId, viewerId),
+		]
+			.filter((a) => !search.trim() || a.label.toLowerCase().includes(search.trim().toLowerCase()))
+			.filter((a) => !monthFilter || a.date.startsWith(monthFilter))
+			// La catégorie ne s'applique qu'aux dépenses : filtrer dessus doit
+			// faire disparaître ce qui n'en porte pas, pas tout laisser passer.
+			.filter(() => !categoryFilter);
+	});
+
+	/**
+	 * Une liste plate ne dit rien du rythme des mois. Les regrouper avec leur
+	 * sous-total redonne l'information qu'on cherche vraiment en faisant
+	 * défiler : « on a dépensé combien en août ? ».
 	 */
 	const months = $derived.by(() => {
-		const groups = new Map<string, { month: string; total: number; expenses: typeof filteredExpenses }>();
+		const groups = new Map<
+			string,
+			{ month: string; total: number; expenses: typeof filteredExpenses; activity: ActivityItem[] }
+		>();
 		for (const expense of filteredExpenses) {
 			const month = expense.date.slice(0, 7);
-			const bucket = groups.get(month) ?? { month, total: 0, expenses: [] };
+			const bucket = groups.get(month) ?? { month, total: 0, expenses: [], activity: [] };
 			bucket.total += expense.amount;
 			bucket.expenses.push(expense);
 			groups.set(month, bucket);
 		}
-		return [...groups.values()];
+		for (const item of activity) {
+			const month = item.date.slice(0, 7);
+			const bucket = groups.get(month) ?? { month, total: 0, expenses: [], activity: [] };
+			bucket.activity.push(item);
+			groups.set(month, bucket);
+		}
+		return [...groups.values()]
+			.map((bucket) => ({
+				...bucket,
+				activity: bucket.activity.sort((a, b) => (a.date < b.date ? 1 : -1)),
+			}))
+			.sort((a, b) => (a.month < b.month ? 1 : -1));
 	});
 
 	/**
@@ -124,6 +177,7 @@
 			return;
 		}
 		projections = await loadProjections(groupId);
+		loans = [...computeLoans(await loadDomainEventsForBalances(groupId)).values()];
 	});
 </script>
 
@@ -249,6 +303,25 @@
 						</a>
 					</li>
 				{/each}
+
+				<!-- Appels de fonds, contributions et prêts, à la suite des dépenses
+				     du même mois. Visuellement en retrait : ils portent un état, et
+				     ils ne sont **pas** comptés dans le sous-total du mois. -->
+				{#each group.activity as item (item.id)}
+					<li class="activity">
+						<a href={item.href}>
+							<span class="emoji" role="img" aria-label={item.kind}>{item.emoji}</span>
+							<span class="text">
+								<span class="label">{item.label}</span>
+								<span class="meta">
+									{formatDateShort(item.date)} ·
+									<span class="state state-{item.tone}">{item.stateLabel}</span>
+								</span>
+							</span>
+							<span class="amount tabular muted-amount">{formatMoney(item.amount, currency)}</span>
+						</a>
+					</li>
+				{/each}
 			</ul>
 		{/each}
 	{:else}
@@ -282,6 +355,47 @@
 		gap: 0.75rem;
 		padding: 1rem;
 		margin-bottom: 0.75rem;
+	}
+
+	/* Les lignes qui ne sont pas des dépenses : même gabarit, moins d'encre.
+	   Elles se lisent comme un rappel, pas comme une sortie d'argent. */
+	.activity a {
+		opacity: 0.92;
+	}
+
+	.muted-amount {
+		color: var(--muted);
+		font-weight: 600;
+	}
+
+	.state {
+		display: inline-flex;
+		align-items: center;
+		padding: 0.05rem 0.4rem;
+		border-radius: var(--r-full);
+		font-size: 0.72rem;
+		font-weight: 700;
+	}
+
+	.state-waiting {
+		background: var(--warn-soft, var(--surface-3));
+		color: var(--ink-2);
+	}
+
+	.state-done {
+		background: var(--accent-soft);
+		color: var(--accent-ink);
+	}
+
+	.state-settled {
+		background: var(--surface-3);
+		color: var(--muted);
+	}
+
+	.state-off {
+		background: var(--surface-3);
+		color: var(--faint);
+		text-decoration: line-through;
 	}
 
 	.month-total {

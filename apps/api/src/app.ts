@@ -92,6 +92,12 @@ export interface AppDeps {
 
 const MAX_EVENTS_PER_BATCH = 500;
 const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+/**
+ * Dix ans. Une clé de secours ne sert qu'un jour, et ce jour-là il ne faut pas
+ * découvrir qu'elle a expiré. Elle reste révocable comme n'importe quelle
+ * invitation, et n'ouvre l'accès qu'à un seul membre.
+ */
+const RECOVERY_KEY_TTL_MS = 10 * 365 * 24 * 60 * 60 * 1000;
 /** Client targets ~150 KB (compression spec); this is only a safety net. */
 const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
 /** A technical cap, not the Lot 4 "20 free" billing tier — just anti-abuse. */
@@ -439,6 +445,38 @@ export function createApp({
     return c.json({ results });
   });
 
+  // --- Clé de secours ---------------------------------------------------
+
+  /**
+   * Un jeton personnel, à ranger ailleurs que dans le navigateur.
+   *
+   * Le trou qu'il bouche : l'accès à un groupe tient à un jeton d'appareil
+   * rangé dans le navigateur. Le vider, perdre le téléphone, et c'est fini —
+   * les données restent sur le serveur, mais plus personne ne les atteint.
+   * Dans un groupe à plusieurs, un autre membre réinvite ; seul, il n'y a
+   * aucun recours.
+   *
+   * C'est une invitation ordinaire, à deux différences près : elle dure des
+   * années, et elle est **réservée à un membre**. Aucun concept nouveau, donc
+   * aucun nouveau chemin d'authentification à sécuriser.
+   */
+  app.post('/v1/groups/:id/recovery-key', async (c) => {
+    const groupId = c.req.param('id');
+    const memberId = c.get('device').memberId;
+
+    const projections = await loadGroupProjections(eventStore, groupId);
+    const member = projections.members.get(memberId);
+    if (!member || member.removed) {
+      return c.json({ error: 'member_not_found', message: 'Membre introuvable.' }, 404);
+    }
+
+    const { token, tokenHash } = issueInviteToken();
+    const expiresAt = new Date(Date.now() + RECOVERY_KEY_TTL_MS).toISOString();
+    await inviteStore.create({ tokenHash, groupId, expiresAt, memberId });
+
+    return c.json({ token, expiresAt });
+  });
+
   // --- Notifications du téléphone (Web Push) ---------------------------
 
   // Publique et sans authentification : c'est une clé **publique**, et le
@@ -715,6 +753,19 @@ export function createApp({
     // On ne l'applique pas à quelqu'un qui a déjà un rôle : un lien de
     // rattachement d'un second appareil ne doit pas rétrograder un
     // administrateur qui rejoint depuis sa tablette.
+    // Une clé de secours ne rouvre l'accès qu'à son propriétaire. Sans ce
+    // contrôle, un jeton valable dix ans permettrait d'entrer sous l'identité
+    // de n'importe quel membre du groupe : ce serait un passe, pas une clé.
+    if (invite.memberId && invite.memberId !== member.memberId) {
+      return c.json(
+        {
+          error: 'wrong_member',
+          message: 'Cette clé de secours ne concerne pas ce membre.',
+        },
+        403,
+      );
+    }
+
     if (invite.role && member.role === undefined) {
       events.push({
         id: generateEventId(),

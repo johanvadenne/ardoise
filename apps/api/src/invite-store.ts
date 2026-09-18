@@ -12,6 +12,15 @@ export interface Invite {
    * droits et où personne n'a encore pensé à les lui retirer.
    */
   readonly role?: 'admin' | 'contributor' | 'reader' | undefined;
+  /**
+   * Le membre auquel ce lien est **réservé** (clé de secours).
+   *
+   * Absent pour une invitation ordinaire, qui laisse choisir son identité
+   * dans la liste. Présent, le lien ne rouvre l'accès qu'à cette personne :
+   * une clé de secours vit des années, et un jeton de cette durée qui
+   * permettrait d'entrer sous l'identité de n'importe qui serait un passe.
+   */
+  readonly memberId?: string | undefined;
 }
 
 /**

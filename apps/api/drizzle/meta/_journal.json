@@ -64,6 +64,13 @@
       "when": 1789680421449,
       "tag": "0008_amazing_stone_men",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1789712638153,
+      "tag": "0009_bright_molly_hayes",
+      "breakpoints": true
     }
   ]
 }

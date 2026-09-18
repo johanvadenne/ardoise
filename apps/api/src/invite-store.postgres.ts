@@ -17,6 +17,7 @@ export class PostgresInviteStore implements InviteStore {
       groupId: invite.groupId,
       expiresAt: new Date(invite.expiresAt),
       role: invite.role ?? null,
+      memberId: invite.memberId ?? null,
     });
   }
 
@@ -34,6 +35,7 @@ export class PostgresInviteStore implements InviteStore {
       // Une colonne nulle veut dire « aucun rôle porté par ce lien », pas
       // « rôle nul » : le champ disparaît plutôt que de valoir null.
       ...(row.role ? { role: row.role as Invite['role'] } : {}),
+      ...(row.memberId ? { memberId: row.memberId } : {}),
     };
   }
 

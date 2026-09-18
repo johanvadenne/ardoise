@@ -334,3 +334,18 @@ export function deletePushSubscription(
     body: JSON.stringify({ endpoint }),
   });
 }
+
+/**
+ * La clé de secours : un jeton personnel, valable des années, qui rouvre
+ * l'accès au groupe depuis n'importe quel appareil. Réservée à son
+ * propriétaire — elle ne fait entrer sous aucune autre identité.
+ */
+export function createRecoveryKey(
+  groupId: string,
+  deviceToken: string,
+): Promise<{ token: string; expiresAt: string }> {
+  return request(`/v1/groups/${groupId}/recovery-key`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${deviceToken}` },
+  });
+}

@@ -124,6 +124,9 @@ export const invites = pgTable('invites', {
   // Le rôle porté par le lien (V2, lot B5). Nullable : les invitations
   // antérieures n'en ont pas, et l'absence vaut le rôle par défaut.
   role: text('role'),
+  // Réservé à un membre : c'est ce qui distingue une clé de secours d'une
+  // invitation ordinaire. Nullable, les invitations antérieures n'en ont pas.
+  memberId: uuid('member_id'),
 });
 
 export const subscriptions = pgTable('subscriptions', {

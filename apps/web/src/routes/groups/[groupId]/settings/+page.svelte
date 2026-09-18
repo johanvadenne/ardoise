@@ -3,7 +3,8 @@
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import type { SerializedProjections } from '@zero/core';
-	import { deleteGroup } from '$lib/api-client.js';
+	import { createRecoveryKey, deleteGroup } from '$lib/api-client.js';
+	import InfoHint from '$lib/components/InfoHint.svelte';
 	import { clearLocalGroupData } from '$lib/db.js';
 	import { downloadTextFile, projectionsToExportJson } from '$lib/export.js';
 	import { loadProjections } from '$lib/replay.js';
@@ -18,6 +19,33 @@
 	let exported = $state(false);
 	let deleting = $state(false);
 	let error = $state<string | null>(null);
+
+	// La clé n'est montrée qu'une fois, le temps de la ranger : elle n'est
+	// jamais conservée par l'application, seulement par vous.
+	let recoveryLink = $state<string | null>(null);
+	let recoveryBusy = $state(false);
+	let recoveryCopied = $state(false);
+
+	async function handleRecoveryKey() {
+		if (!session) return;
+		recoveryBusy = true;
+		error = null;
+		try {
+			const { token } = await createRecoveryKey(groupId, session.deviceToken);
+			recoveryLink = `${location.origin}/join/${token}`;
+		} catch (err) {
+			error = err instanceof Error ? err.message : 'Impossible de créer la clé de secours.';
+		} finally {
+			recoveryBusy = false;
+		}
+	}
+
+	async function copyRecoveryKey() {
+		if (!recoveryLink) return;
+		await navigator.clipboard.writeText(recoveryLink);
+		recoveryCopied = true;
+		setTimeout(() => (recoveryCopied = false), 2000);
+	}
 
 	const groupName = $derived(projections?.groups[0]?.name ?? '');
 	// Une suppression irréversible pour tous les membres du groupe ne doit pas
@@ -73,14 +101,47 @@
 
 	<div class="section-head"><h2>Vos données</h2></div>
 	<section class="card block">
-		<p>
-			Exportez à tout moment l'intégralité du groupe (membres, dépenses, soldes et historique) dans
-			un fichier JSON que vous gardez ou réimportez ailleurs. Cet export n'est jamais restreint, quel
-			que soit votre abonnement.
-		</p>
+		<p>Tout le groupe dans un fichier, à tout moment.</p>
+		<InfoHint label="Ce que contient l'export">
+			<p>Membres, dépenses, soldes et historique, en JSON.</p>
+			<p>Jamais restreint, quel que soit votre abonnement.</p>
+		</InfoHint>
 		<button class="btn btn-secondary" onclick={handleExportJson}>
 			{exported ? 'Exporté ✓, recommencer' : 'Exporter tout en JSON'}
 		</button>
+	</section>
+
+	<div class="section-head"><h2>Clé de secours</h2></div>
+	<section class="card block">
+		<p>Elle rouvre ce groupe si vous perdez votre téléphone.</p>
+		<InfoHint label="Pourquoi une clé de secours">
+			<p>
+				L'accès à un groupe tient à un jeton rangé dans ce navigateur. Le vider ou perdre
+				l'appareil, et l'accès est perdu : les données restent sur le serveur, mais plus personne
+				ne les atteint.
+			</p>
+			<p>
+				À plusieurs, un autre membre peut vous réinviter. Seul, il n'y a aucun recours — d'où cette
+				clé.
+			</p>
+			<p>Elle ne fait entrer que <strong>vous</strong>, jamais sous l'identité d'un autre membre.</p>
+		</InfoHint>
+
+		{#if recoveryLink}
+			<p class="recovery-link">{recoveryLink}</p>
+			<div class="actions">
+				<button class="btn btn-accent" onclick={copyRecoveryKey}>
+					{recoveryCopied ? 'Copié ✓' : 'Copier la clé'}
+				</button>
+			</div>
+			<p class="warn-inline">
+				Rangez-la maintenant, dans un gestionnaire de mots de passe. Elle ne sera plus réaffichée.
+			</p>
+		{:else}
+			<button class="btn btn-secondary" onclick={handleRecoveryKey} disabled={recoveryBusy}>
+				{recoveryBusy ? 'Génération…' : 'Créer ma clé de secours'}
+			</button>
+		{/if}
 	</section>
 
 	<div class="section-head"><h2>Zone dangereuse</h2></div>
@@ -140,6 +201,21 @@
 </main>
 
 <style>
+	.recovery-link {
+		background: var(--surface-3);
+		border-radius: var(--r);
+		padding: 0.6rem 0.75rem;
+		font-size: 0.8rem;
+		word-break: break-all;
+		margin: 0.75rem 0;
+	}
+
+	.warn-inline {
+		margin-top: 0.75rem;
+		font-size: 0.85rem;
+		color: var(--danger);
+	}
+
 	.legal {
 		display: flex;
 		flex-wrap: wrap;
