@@ -120,10 +120,11 @@
 
 <main class="page">
 	<h1>Ma part</h1>
-	<p class="lede">
-		Partager moitié-moitié est mathématiquement égal, et pas toujours juste. Vous pouvez indiquer ici
-		le nombre de parts que vous portez, pour les dépenses réparties « au prorata ».
-	</p>
+	<p class="lede">Le nombre de parts que vous portez.</p>
+	<InfoHint label="À quoi servent les parts">
+		<p>Partager moitié-moitié est mathématiquement égal, et pas toujours juste.</p>
+		<p>Ces parts ne s'appliquent qu'aux dépenses réparties « au prorata ».</p>
+	</InfoHint>
 
 	<!-- Le premier bloc de l'écran dit ce qui n'est pas demandé. C'est
 	     volontaire : sans lui, « ma part » se lit comme une case où déclarer son

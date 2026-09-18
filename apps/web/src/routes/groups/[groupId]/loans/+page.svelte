@@ -12,6 +12,7 @@
 		type SerializedProjections,
 	} from '@zero/core';
 	import { PUBLIC_API_BASE_URL } from '$env/static/public';
+	import InfoHint from '$lib/components/InfoHint.svelte';
 	import PremiumBadge from '$lib/components/PremiumBadge.svelte';
 	import {
 		cancelLoan,
@@ -190,10 +191,13 @@
 		Prêts entre membres
 		{#if !entitled && activeLoans.length >= 3}<PremiumBadge />{/if}
 	</h1>
-	<p class="lede">
-		« Je te dépanne de 200 €, tu me rends quand tu peux. » Un prêt n'est pas une dépense partagée :
-		il <strong>n'entre jamais</strong> dans les totaux du groupe, et se suit à part.
-	</p>
+	<p class="lede">« Je te dépanne, tu me rends quand tu peux. »</p>
+	<InfoHint label="Pourquoi un prêt est à part">
+		<p>
+			Un prêt n'est pas une dépense partagée : il <strong>n'entre jamais</strong> dans les totaux du
+			groupe.
+		</p>
+	</InfoHint>
 
 	{#if error}
 		<p class="alert alert-error" role="alert">{error}</p>

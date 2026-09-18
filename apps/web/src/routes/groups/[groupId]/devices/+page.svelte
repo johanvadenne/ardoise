@@ -118,10 +118,10 @@
 
 <main class="page">
 	<h1>Appareils connectés</h1>
-	<p class="lede">
-		Chaque téléphone ou ordinateur qui a rejoint ce groupe apparaît ici. Un appareil perdu, vendu, ou
-		celui d'un colocataire parti se révoque d'ici.
-	</p>
+	<p class="lede">Les appareils qui ont rejoint ce groupe.</p>
+	<InfoHint label="À quoi sert la révocation">
+		<p>Un appareil perdu, vendu, ou celui d'un colocataire parti se révoque d'ici.</p>
+	</InfoHint>
 
 	{#if error}
 		<p class="alert alert-error" role="alert">{error}</p>

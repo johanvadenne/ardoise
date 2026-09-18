@@ -4,6 +4,7 @@
 	import { goto } from '$app/navigation';
 	import { remapSplitMembers, splitInputFromJSON, type SerializedProjections } from '@zero/core';
 	import { PUBLIC_API_BASE_URL } from '$env/static/public';
+	import InfoHint from '$lib/components/InfoHint.svelte';
 	import { createGroup } from '$lib/api-client.js';
 	import { addMember } from '$lib/commands/members.js';
 	import { createRecurring } from '$lib/commands/recurring.js';
@@ -131,11 +132,11 @@
 
 <main class="page">
 	<h1>Dupliquer ce groupe</h1>
-	<p class="lede">
-		Repartir à neuf en gardant ce qui se reconfigure sinon à la main : les profils de répartition et
-		les dépenses récurrentes. <strong>Aucune dépense, aucun solde</strong> n'est repris : c'est tout
-		l'intérêt.
-	</p>
+	<p class="lede">Repartir à neuf en gardant vos réglages.</p>
+	<InfoHint label="Ce qui est repris, et ce qui ne l'est pas">
+		<p>Sont repris : les profils de répartition et les dépenses récurrentes.</p>
+		<p><strong>Aucune dépense, aucun solde</strong> n'est repris : c'est tout l'intérêt.</p>
+	</InfoHint>
 
 	{#if error}
 		<p class="alert alert-error" role="alert">{error}</p>

@@ -10,6 +10,7 @@
 		startCheckout,
 		type SubscriptionInfo,
 	} from '$lib/api-client.js';
+	import InfoHint from '$lib/components/InfoHint.svelte';
 	import { createExpense } from '$lib/commands/expenses.js';
 	import { formatMoney } from '$lib/format.js';
 	import { loadProjections } from '$lib/replay.js';
@@ -165,10 +166,11 @@
 
 <main class="page">
 	<h1>Abonnement du groupe</h1>
-	<p class="lede">
-		Ardoise reste gratuit pour l'usage courant, et la lecture n'est jamais bloquée. L'abonnement porte
-		sur le groupe, pas sur chaque personne : une seule fois pour tout le monde.
-	</p>
+	<p class="lede">Un abonnement par groupe, pas par personne.</p>
+	<InfoHint label="Ce que l'abonnement change">
+		<p>Ardoise reste gratuit pour l'usage courant, et la lecture n'est jamais bloquée.</p>
+		<p>Une seule personne paie, tout le groupe en profite.</p>
+	</InfoHint>
 
 	{#if error}
 		<p class="alert alert-error" role="alert">{error}</p>

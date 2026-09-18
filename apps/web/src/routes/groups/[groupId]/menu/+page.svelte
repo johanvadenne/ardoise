@@ -22,90 +22,105 @@
 	const entries = $derived([
 		{
 			href: `${base}/members`,
+			emoji: '👥',
 			title: 'Membres et invitation',
 			premium: false,
 			hint: 'Ajouter, renommer ou retirer quelqu’un, générer un lien de partage.',
 		},
 		{
 			href: `${base}/categories`,
+			emoji: '🏷️',
 			title: 'Catégories',
 			hint: 'Ajouter vos propres catégories, masquer celles qui ne servent pas.',
 			premium: false,
 		},
 		{
 			href: `${base}/profiles`,
+			emoji: '⚖️',
 			title: 'Profils de répartition',
 			hint: 'Enregistrer une répartition réutilisable, comme « Courses 40/40/20 ».',
 			premium: true,
 		},
 		{
 			href: `${base}/recurring`,
+			emoji: '🔁',
 			title: 'Dépenses récurrentes',
 			hint: 'Loyer, box, électricité : saisis une fois, générés chaque mois.',
 			premium: true,
 		},
 		{
 			href: `${base}/notifications`,
+			emoji: '🔔',
 			title: 'Vos notifications',
 			hint: 'Recevoir votre solde par email à la clôture, ou ne rien recevoir.',
 			premium: false,
 		},
 		{
 			href: `${base}/devices`,
+			emoji: '📱',
 			title: 'Appareils connectés',
 			hint: 'Voir qui est connecté, et révoquer un téléphone perdu ou vendu.',
 			premium: false,
 		},
 		{
 			href: `${base}/weight`,
+			emoji: '🎚️',
 			title: 'Ma part',
 			hint: 'Porter plus ou moins que les autres, sans jamais déclarer un revenu.',
 			premium: false,
 		},
 		{
 			href: `${base}/fund-calls`,
+			emoji: '🪙',
 			title: 'Appels de fonds',
 			hint: 'Faire verser chacun d’avance pour une dépense qui se prépare.',
 			premium: false,
 		},
 		{
 			href: `${base}/contributions`,
+			emoji: '🤝',
 			title: 'Contributions',
 			hint: 'Les kilomètres, l’hébergement, le temps donné : ce qui compte sans être payé.',
 			premium: false,
 		},
 		{
 			href: `${base}/loans`,
+			emoji: '🤲',
 			title: 'Prêts entre membres',
 			hint: 'Un dépannage personnel, suivi à part des charges du mois.',
 			premium: false,
 		},
 		{
 			href: `${base}/iban`,
+			emoji: '🏦',
 			title: 'Votre IBAN',
 			hint: 'Pour qu’on vous rembourse par QR code, sans recopier un numéro.',
 			premium: false,
 		},
 		{
 			href: `${base}/deposits`,
+			emoji: '🔐',
 			title: 'Dépôts de garantie',
 			hint: 'Qui a versé quelle caution, et ce qui lui est rendu au départ.',
 			premium: false,
 		},
 		{
 			href: `${base}/duplicate`,
+			emoji: '📄',
 			title: 'Dupliquer le groupe',
 			hint: 'Repartir à zéro pour la rentrée, en gardant profils et récurrentes.',
 			premium: false,
 		},
 		{
 			href: `${base}/pricing`,
+			emoji: '⭐',
 			title: 'Abonnement du groupe',
 			hint: 'Formule en cours, changement de formule et résiliation.',
 			premium: false,
 		},
 		{
 			href: `${base}/settings`,
+			emoji: '⚙️',
 			title: 'Paramètres et données',
 			hint: 'Exporter la totalité du groupe, ou le supprimer définitivement.',
 			premium: false,
@@ -124,6 +139,10 @@
 		{#each entries as entry (entry.href)}
 			<li>
 				<a href={entry.href}>
+					<!-- Une icône par entrée : quinze lignes de texte se ressemblent
+					     toutes, et on les relisait entièrement pour retrouver la
+					     bonne. L'émoji sert de repère, pas de décoration. -->
+					<span class="entry-icon" aria-hidden="true">{entry.emoji}</span>
 					<span class="text">
 						<span class="title">
 							{entry.title}
@@ -169,10 +188,18 @@
 		border-top: 1px solid var(--line);
 	}
 
+	.entry-icon {
+		flex: none;
+		width: 1.75rem;
+		font-size: 1.2rem;
+		line-height: 1;
+		text-align: center;
+	}
+
 	.entries a {
 		display: flex;
 		align-items: center;
-		gap: 1rem;
+		gap: 0.75rem;
 		padding: 0.9rem 1rem;
 		text-decoration: none;
 		color: var(--ink);
@@ -184,6 +211,7 @@
 
 	.text {
 		display: flex;
+		flex: 1;
 		flex-direction: column;
 		gap: 0.15rem;
 		min-width: 0;

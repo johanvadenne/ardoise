@@ -4,6 +4,7 @@
 	import { goto } from '$app/navigation';
 	import type { SerializedProjections } from '@zero/core';
 	import { PUBLIC_API_BASE_URL } from '$env/static/public';
+	import InfoHint from '$lib/components/InfoHint.svelte';
 	import { recordDeposit, refundDeposit } from '$lib/commands/deposits.js';
 	import { formatDate, formatMoney } from '$lib/format.js';
 	import Modal from '$lib/components/Modal.svelte';
@@ -115,10 +116,11 @@
 
 <main class="page">
 	<h1>Dépôts de garantie</h1>
-	<p class="lede">
-		La caution versée par chacun, suivie à part. Cet argent n'est pas une dépense partagée : il
-		n'entre jamais dans les soldes du groupe, et se restitue au départ.
-	</p>
+	<p class="lede">La caution versée par chacun, suivie à part.</p>
+	<InfoHint label="Pourquoi les cautions sont à part">
+		<p>Cet argent n'est pas une dépense partagée : il n'entre jamais dans les soldes du groupe.</p>
+		<p>Il se restitue au départ de la personne qui l'a versé.</p>
+	</InfoHint>
 
 	{#if error}
 		<p class="alert alert-error" role="alert">{error}</p>

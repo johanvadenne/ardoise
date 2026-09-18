@@ -23,4 +23,17 @@ export default tseslint.config(
       globals: { self: 'readonly', URL: 'readonly', clients: 'readonly' },
     },
   },
+  {
+    // Outils d'exploitation, lancés à la main dans le conteneur : CommonJS et
+    // globals Node, que la configuration par défaut du dépôt ne suppose pas.
+    files: ['infra/**/*.cjs'],
+    languageOptions: {
+      globals: { process: 'readonly', require: 'readonly', module: 'writable', console: 'readonly' },
+    },
+    rules: {
+      // `.cjs` veut dire CommonJS : `require` y est le mécanisme d'import, pas
+      // un oubli de modernisation.
+      '@typescript-eslint/no-require-imports': 'off',
+    },
+  },
 );

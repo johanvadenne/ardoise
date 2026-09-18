@@ -2,6 +2,9 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
+	import { money } from '@zero/core';
+	import InfoHint from '$lib/components/InfoHint.svelte';
+	import SepaQr from '$lib/components/SepaQr.svelte';
 	import { forgetIban, IbanError, loadIban, saveIban, type IbanStorageMode } from '$lib/iban.js';
 	import { getSession, type GroupSession } from '$lib/session.js';
 
@@ -27,6 +30,14 @@
 
 	let session = $state<GroupSession | null>(null);
 	let mode = $state<IbanStorageMode>('none');
+
+	// Le QR à usage unique : ces deux champs ne sont jamais enregistrés, ni
+	// localement ni sur le serveur. Ils disparaissent avec l'écran.
+	let oneShotIban = $state('');
+	let oneShotAmount = $state('');
+	const oneShotCents = $derived(
+		money(Math.max(0, Math.round((parseFloat(oneShotAmount.replace(',', '.')) || 0) * 100))),
+	);
 	let iban = $state('');
 	let stored = $state<string | null>(null);
 	let loading = $state(true);
@@ -89,11 +100,14 @@
 
 <main class="page">
 	<h1>Votre IBAN</h1>
-	<p class="lede">
-		Il sert à produire un QR code de virement : la personne qui vous doit de l'argent le scanne avec
-		son application bancaire, qui préremplit tout. Plus d'IBAN recopié à la main, plus de chiffre
-		inversé.
-	</p>
+	<p class="lede">Pour être remboursé par QR code.</p>
+	<InfoHint label="Comment marche le QR de virement">
+		<p>
+			La personne qui vous doit de l'argent le scanne avec son application bancaire, qui préremplit
+			tout.
+		</p>
+		<p>Plus d'IBAN recopié à la main, plus de chiffre inversé.</p>
+	</InfoHint>
 
 	{#if error}
 		<p class="alert alert-error" role="alert">{error}</p>
@@ -147,6 +161,40 @@
 
 		{#if saved}
 			<p class="hint saved">Enregistré ✓</p>
+		{/if}
+
+		{#if mode === 'none'}
+			<!-- « Ne rien conserver » promettait de produire un QR à la demande, et
+			     cet écran n'offrait aucun moyen de le faire : il n'y avait même pas
+			     de champ où saisir un IBAN. La promesse existe maintenant pour de
+			     bon. Rien n'est enregistré : ni ici, ni sur le serveur. -->
+			<div class="section-head"><h2>Produire un QR maintenant</h2></div>
+			<section class="card block">
+				<p class="explain">Saisi ici, utilisé tout de suite, jamais enregistré.</p>
+				<label class="field">
+					IBAN
+					<input
+						type="text"
+						bind:value={oneShotIban}
+						placeholder="FR76 3000 6000 0112 3456 7890 189"
+						autocomplete="off"
+						spellcheck="false"
+					/>
+				</label>
+				<label class="field">
+					Montant <span class="optional">facultatif</span>
+					<input type="text" inputmode="decimal" bind:value={oneShotAmount} placeholder="25,00" />
+				</label>
+
+				{#if oneShotIban.trim()}
+					<SepaQr
+						beneficiaryName={session?.memberName ?? ''}
+						iban={oneShotIban}
+						amount={oneShotCents}
+						remittanceInfo={session?.groupName ?? ''}
+					/>
+				{/if}
+			</section>
 		{/if}
 
 		<p class="hint">

@@ -12,6 +12,7 @@
 		savePushSubscription,
 		unlinkMemberEmail,
 	} from '$lib/api-client.js';
+	import InfoHint from '$lib/components/InfoHint.svelte';
 	import { currentPushState, disablePush, enablePush, type PushState } from '$lib/push.js';
 	import { setNotificationLevel } from '$lib/commands/members.js';
 	import { loadProjections, replayGroup } from '$lib/replay.js';
@@ -52,6 +53,9 @@
 		(projections?.members ?? []).find((m) => m.memberId === session?.memberId) ?? null,
 	);
 	const level = $derived<NotificationLevel>(me?.notificationLevel ?? 'all');
+	// Le nom du groupe dans le titre : ces réglages sont par groupe, et rien à
+	// l'écran ne disait lequel on était en train de régler.
+	const groupName = $derived(projections?.groups[0]?.name ?? session?.groupName ?? '');
 
 	function syncInBackground() {
 		if (!session) return;
@@ -176,11 +180,10 @@
 </svelte:head>
 
 <main class="page">
-	<h1>Vos notifications</h1>
-	<p class="lede">
-		Réglage propre à ce groupe : suivre de près une colocation n'oblige pas à suivre de près tout le
-		reste.
-	</p>
+	<h1>Vos notifications{groupName ? ` · ${groupName}` : ''}</h1>
+	<InfoHint label="Pourquoi ce réglage est par groupe">
+		<p>Suivre de près une colocation n'oblige pas à suivre de près tout le reste.</p>
+	</InfoHint>
 
 	{#if error}
 		<p class="alert alert-error" role="alert">{error}</p>
@@ -219,11 +222,7 @@
 
 	<div class="section-head"><h2>Votre adresse email</h2></div>
 	<section class="card block">
-		<p class="explain">
-			Facultatif, et utile surtout aux membres qui n'ouvrent jamais l'application : ils reçoivent leur
-			solde chaque mois à la clôture, avec un lien de consultation qui ne demande ni compte ni
-			installation.
-		</p>
+		<p class="explain">Facultatif : votre solde par email à chaque clôture.</p>
 
 		{#if loading}
 			<p class="muted">Chargement…</p>
