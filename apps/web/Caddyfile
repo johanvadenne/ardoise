@@ -1,6 +1,16 @@
 :80 {
 	root * /srv/web
-	encode gzip
+
+	# L'APK est une archive déjà compressée : la regzipper ne gagne rien et
+	# coûte du temps sur chaque téléchargement. Tout le reste est encodé.
+	@compressible not path *.apk
+	encode @compressible gzip
+
+	# Son vrai type MIME, sans quoi Caddy le sert en octet-stream et certains
+	# navigateurs Android refusent d'enchaîner sur l'installation.
+	@apk path *.apk
+	header @apk Content-Type application/vnd.android.package-archive
+
 	# SvelteKit static-adapter SPA (fallback: 'index.html', ssr=false): every
 	# route not matching a real file resolves client-side, so the server
 	# just needs to hand back the app shell.

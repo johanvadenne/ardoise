@@ -22,6 +22,11 @@ export default defineConfig({
 			workbox: {
 				globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
 				navigateFallback: '/',
+				// Sans cette exclusion, le clic sur le lien de téléchargement est
+				// traité comme une navigation : le service worker rendrait la
+				// coquille HTML sous le nom `ardoise.apk`, et Android refuserait
+				// d'installer un fichier qui n'est pas une archive.
+				navigateFallbackDenylist: [/\.apk$/],
 				// Les gestionnaires `push` et `notificationclick`, que la génération
 				// automatique ne sait pas produire. Un fichier importé plutôt que la
 				// stratégie `injectManifest` : on garde le cache hors ligne engendré,

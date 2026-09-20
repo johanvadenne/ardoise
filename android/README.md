@@ -98,3 +98,27 @@ lisible, affichée dans les réglages du téléphone.
 
 La clé de signature ne change pas, donc `assetlinks.json` reste valable et il
 n'y a rien à redéployer côté serveur.
+
+## Diffusion par le site
+
+L'APK est copié dans `apps/web/static/ardoise.apk` : il entre donc dans
+l'image web et se redéploie avec elle, sans dépôt de binaires à part ni
+recopie manuelle sur le serveur après un rebuild.
+
+Après chaque nouvelle construction :
+
+```bash
+cp android/ardoise.apk apps/web/static/ardoise.apk
+```
+
+et reporter le numéro dans `apps/web/src/lib/apk.ts` — rien ne relie
+automatiquement les deux, et une page qui annonce la mauvaise version est
+pire que pas de page du tout.
+
+Deux pièges déjà traités, à ne pas réintroduire :
+
+- le service worker doit **exclure** `.apk` de son repli de navigation
+  (`navigateFallbackDenylist`), sinon le téléchargement rend la coquille HTML
+  sous le nom du fichier, et Android refuse d'installer ;
+- Caddy doit servir le fichier en `application/vnd.android.package-archive`,
+  et ne pas le regzipper.

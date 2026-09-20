@@ -13,8 +13,16 @@
 	let availability = $state<InstallAvailability>('unavailable');
 	let deferred: BeforeInstallPromptEvent | null = null;
 	let showIosHelp = $state(false);
+	/**
+	 * Le lien vers l'APK ne s'affiche que sur Android : ailleurs, c'est un
+	 * fichier qui ne s'installe nulle part. Il reste joignable directement à
+	 * `/telecharger` pour qui veut l'envoyer à quelqu'un d'autre.
+	 */
+	let isAndroid = $state(false);
 
 	onMount(() => {
+		isAndroid = /Android/i.test(navigator.userAgent);
+
 		// Déjà installée : ne rien proposer. Un bouton « Installer » dans une
 		// application installée est au mieux inutile, au pire inquiétant.
 		if (isInstalled()) return;
@@ -84,6 +92,10 @@
 	</button>
 {/if}
 
+{#if isAndroid && !compact}
+	<a class="apk-link" href="/telecharger">Ou télécharger le fichier Android</a>
+{/if}
+
 <Modal open={showIosHelp} title="Installer sur l'écran d'accueil" onclose={() => (showIosHelp = false)}>
 	<p class="lede">
 		Sur iPhone et iPad, c'est Safari qui installe, en deux gestes :
@@ -102,6 +114,17 @@
 </Modal>
 
 <style>
+	.apk-link {
+		display: inline-block;
+		margin-top: 0.6rem;
+		color: var(--muted);
+		font-size: 0.85rem;
+	}
+
+	.apk-link:hover {
+		color: var(--ink);
+	}
+
 	button svg {
 		margin-right: 0.4rem;
 		vertical-align: -0.15em;
