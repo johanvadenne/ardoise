@@ -57,7 +57,14 @@
 		testing = true;
 		error = null;
 		try {
-			await sendTestPush(groupId, session.deviceToken);
+			const { delivered } = await sendTestPush(groupId, session.deviceToken);
+			if (delivered === 0) {
+				// Zéro appareil touché : l'abonnement de ce navigateur n'est pas
+				// enregistré pour ce groupe. Le dire, plutôt que d'afficher un
+				// succès qui ferait chercher la panne du côté du téléphone.
+				error = 'Aucun appareil enregistré pour vous dans ce groupe. Désactivez puis réactivez les notifications ci-dessus.';
+				return;
+			}
 			testSent = true;
 			setTimeout(() => (testSent = false), 4000);
 		} catch (err) {

@@ -9,7 +9,8 @@ import type { PushSubscriptionStore } from './push-subscription-store.js';
  * lieu de faire échouer une synchronisation.
  */
 export interface PushSender {
-  send(groupId: string, messages: readonly PushMessage[]): Promise<void>;
+  /** Rend le nombre d'appareils réellement touchés — zéro est une réponse, pas un succès. */
+  send(groupId: string, messages: readonly PushMessage[]): Promise<number>;
 }
 
 export interface VapidConfig {
@@ -21,7 +22,9 @@ export interface VapidConfig {
 
 /** Ne fait rien, et le fait sans se plaindre : le cas « pas de clés VAPID ». */
 export const noopPushSender: PushSender = {
-  async send() {},
+  async send() {
+    return 0;
+  },
 };
 
 export function createWebPushSender(
@@ -33,10 +36,12 @@ export function createWebPushSender(
 
   return {
     async send(groupId, messages) {
-      if (messages.length === 0) return;
+      if (messages.length === 0) return 0;
 
       const subscriptions = await store.listForGroup(groupId);
-      if (subscriptions.length === 0) return;
+      if (subscriptions.length === 0) return 0;
+
+      let delivered = 0;
 
       const byMember = new Map<string, typeof subscriptions>();
       for (const subscription of subscriptions) {
@@ -63,6 +68,7 @@ export function createWebPushSender(
                 payload,
                 { TTL: 60 * 60 * 24 },
               );
+              delivered += 1;
             } catch (error) {
               // 404 et 410 : l'abonnement est mort (application désinstallée,
               // navigateur réinitialisé). On l'efface, sinon on le retente à
@@ -77,6 +83,8 @@ export function createWebPushSender(
           }),
         ),
       );
+
+      return delivered;
     },
   };
 }

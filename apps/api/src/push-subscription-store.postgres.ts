@@ -40,7 +40,7 @@ export class PostgresPushSubscriptionStore implements PushSubscriptionStore {
         auth: record.auth,
       })
       .onConflictDoUpdate({
-        target: pushSubscriptions.endpoint,
+        target: [pushSubscriptions.endpoint, pushSubscriptions.groupId],
         set: { memberId: record.memberId, p256dh: record.p256dh, auth: record.auth },
       });
   }

@@ -517,7 +517,11 @@ export function createApp({
    */
   app.post('/v1/groups/:id/push-test', async (c) => {
     const groupId = c.req.param('id');
-    await pushSender.send(groupId, [
+    // Le nombre d'appareils réellement touchés, et pas un `ok: true` de
+    // complaisance : zéro veut dire « aucun appareil enregistré pour vous dans
+    // ce groupe », ce qui est exactement ce qu'il faut savoir. Annoncer un
+    // succès dans ce cas fait chercher la panne au mauvais endroit.
+    const delivered = await pushSender.send(groupId, [
       {
         memberId: c.get('device').memberId,
         title: 'Ardoise',
@@ -525,7 +529,7 @@ export function createApp({
         path: '',
       },
     ]);
-    return c.json({ ok: true });
+    return c.json({ delivered });
   });
 
   app.delete('/v1/groups/:id/push-subscription', async (c) => {

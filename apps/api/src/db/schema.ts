@@ -222,11 +222,22 @@ export const revokedDevices = pgTable('revoked_devices', {
  * vouloir être prévenue sur son téléphone **et** sa tablette, et révoquer
  * l'un ne doit pas faire taire l'autre.
  */
-export const pushSubscriptions = pgTable('push_subscriptions', {
-  endpoint: text('endpoint').primaryKey(),
-  groupId: uuid('group_id').notNull(),
-  memberId: uuid('member_id').notNull(),
-  p256dh: text('p256dh').notNull(),
-  auth: text('auth').notNull(),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-});
+export const pushSubscriptions = pgTable(
+  'push_subscriptions',
+  {
+    endpoint: text('endpoint').notNull(),
+    groupId: uuid('group_id').notNull(),
+    memberId: uuid('member_id').notNull(),
+    p256dh: text('p256dh').notNull(),
+    auth: text('auth').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  // La clé porte sur **(endpoint, groupe)**, et pas sur l'endpoint seul.
+  //
+  // Un abonnement push appartient au navigateur, pas au groupe : le même
+  // appareil a le même endpoint pour tous les groupes. Avec l'endpoint seul
+  // en clé, ouvrir un second groupe écrasait la ligne du premier — on ne
+  // pouvait recevoir de notifications que du dernier groupe visité, et rien
+  // ne le signalait.
+  (table) => [primaryKey({ columns: [table.endpoint, table.groupId] })],
+);

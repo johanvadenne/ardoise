@@ -350,8 +350,8 @@ export function createRecoveryKey(
   });
 }
 
-/** Envoie une notification de test à ses propres appareils. */
-export function sendTestPush(groupId: string, deviceToken: string): Promise<{ ok: true }> {
+/** Envoie une notification de test à ses propres appareils, et dit combien ont été touchés. */
+export function sendTestPush(groupId: string, deviceToken: string): Promise<{ delivered: number }> {
   return request(`/v1/groups/${groupId}/push-test`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${deviceToken}` },
