@@ -507,6 +507,27 @@ export function createApp({
     return c.json({ ok: true });
   });
 
+  /**
+   * Une notification de test, envoyée à ses propres appareils.
+   *
+   * Sans ça, vérifier que les notifications marchent demandait deux personnes
+   * et deux téléphones : on ne se notifie jamais soi-même, donc quelqu'un qui
+   * teste seul ne reçoit rien et conclut à une panne. Ce bouton isole le seul
+   * maillon qu'on ne peut pas voir depuis le serveur : l'affichage.
+   */
+  app.post('/v1/groups/:id/push-test', async (c) => {
+    const groupId = c.req.param('id');
+    await pushSender.send(groupId, [
+      {
+        memberId: c.get('device').memberId,
+        title: 'Ardoise',
+        body: 'Notification de test : tout fonctionne.',
+        path: '',
+      },
+    ]);
+    return c.json({ ok: true });
+  });
+
   app.delete('/v1/groups/:id/push-subscription', async (c) => {
     const body: unknown = await c.req.json().catch(() => null);
     const parsed = z.object({ endpoint: z.string().min(1) }).safeParse(body);

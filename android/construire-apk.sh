@@ -110,6 +110,12 @@ rm -rf twa
 
 # Le manifeste TWA est engendré, pas commité : il contient le chemin absolu
 # de la clé de signature, qui n'a de sens que sur cette machine.
+#
+# `enableNotifications` doit rester à `true`. À `false`, bubblewrap n'ajoute ni
+# le service de délégation des notifications, ni la permission
+# `POST_NOTIFICATIONS` : le serveur envoie, Google accepte, et **rien ne
+# s'affiche** dans l'application. La panne est silencieuse de bout en bout,
+# sans une seule erreur nulle part — c'est exactement ce qui est arrivé.
 mkdir -p twa
 KEYSTORE_WIN="$(printf '%s' "${KEYSTORE}" | sed 's|^/\([a-zA-Z]\)/|\1:/|')"
 
@@ -128,14 +134,14 @@ cat >twa/twa-manifest.json <<JSON
   "navigationDividerColor": "#fafafa",
   "navigationDividerColorDark": "#0f1011",
   "backgroundColor": "#fafafa",
-  "enableNotifications": false,
+  "enableNotifications": true,
   "startUrl": "/",
   "iconUrl": "https://notreardoise.fr/icon-512.png",
   "maskableIconUrl": "https://notreardoise.fr/icon-maskable-512.png",
   "splashScreenFadeOutDuration": 300,
   "signingKey": { "path": "${KEYSTORE_WIN}", "alias": "${KEY_ALIAS}" },
-  "appVersion": "1.0.0",
-  "appVersionCode": 1,
+  "appVersion": "1.0.1",
+  "appVersionCode": 2,
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",
   "webManifestUrl": "https://notreardoise.fr/manifest.webmanifest",

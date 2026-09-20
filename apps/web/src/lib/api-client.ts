@@ -349,3 +349,11 @@ export function createRecoveryKey(
     headers: { Authorization: `Bearer ${deviceToken}` },
   });
 }
+
+/** Envoie une notification de test à ses propres appareils. */
+export function sendTestPush(groupId: string, deviceToken: string): Promise<{ ok: true }> {
+  return request(`/v1/groups/${groupId}/push-test`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${deviceToken}` },
+  });
+}

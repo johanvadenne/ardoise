@@ -73,3 +73,28 @@ Attention à un piège si ce jour arrive : Google exigerait alors de gérer la
 clé de signature via Play App Signing, ce qui **change l'empreinte** vue par
 les appareils — et `assetlinks.json` devrait recevoir l'empreinte fournie par
 la console Play, en plus ou à la place de celle d'ici.
+
+## Notifications : le réglage qui casse tout en silence
+
+`enableNotifications` doit rester à `true` dans `construire-apk.sh`.
+
+À `false`, bubblewrap n'ajoute ni le service de délégation, ni la permission
+`POST_NOTIFICATIONS`. Le serveur envoie, Google accepte, et **rien ne
+s'affiche** : la panne est silencieuse de bout en bout, sans une seule erreur
+nulle part. C'est exactement ce qui est arrivé, et ce qui a coûté le plus de
+temps à diagnostiquer.
+
+Vérifier après chaque construction :
+
+```bash
+aapt2 dump permissions android/ardoise.apk | grep POST_NOTIFICATIONS
+```
+
+## Publier une mise à jour
+
+`appVersionCode` doit **augmenter** à chaque APK diffusé, sinon Android refuse
+l'installation par-dessus la version en place. `appVersion` est la version
+lisible, affichée dans les réglages du téléphone.
+
+La clé de signature ne change pas, donc `assetlinks.json` reste valable et il
+n'y a rien à redéployer côté serveur.

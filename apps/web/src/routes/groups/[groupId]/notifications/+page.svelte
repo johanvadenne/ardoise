@@ -10,6 +10,7 @@
 		fetchVapidPublicKey,
 		linkMemberEmail,
 		savePushSubscription,
+		sendTestPush,
 		unlinkMemberEmail,
 	} from '$lib/api-client.js';
 	import InfoHint from '$lib/components/InfoHint.svelte';
@@ -48,6 +49,23 @@
 	let pushBusy = $state(false);
 	/** Vide tant qu'on n'a pas interrogé le serveur, ou s'il n'en a pas. */
 	let vapidKey = $state('');
+	let testing = $state(false);
+	let testSent = $state(false);
+
+	async function handleTestPush() {
+		if (!session) return;
+		testing = true;
+		error = null;
+		try {
+			await sendTestPush(groupId, session.deviceToken);
+			testSent = true;
+			setTimeout(() => (testSent = false), 4000);
+		} catch (err) {
+			error = err instanceof Error ? err.message : 'Envoi impossible.';
+		} finally {
+			testing = false;
+		}
+	}
 
 	const me = $derived(
 		(projections?.members ?? []).find((m) => m.memberId === session?.memberId) ?? null,
@@ -205,9 +223,17 @@
 		{:else if !vapidKey}
 			<p class="muted">Pas encore disponibles sur ce serveur.</p>
 		{:else if pushState === 'enabled'}
-			<button class="btn btn-secondary" onclick={handleDisablePush} disabled={pushBusy}>
-				{pushBusy ? 'Désactivation…' : 'Désactiver sur cet appareil'}
-			</button>
+			<div class="actions">
+				<button class="btn btn-accent" onclick={handleTestPush} disabled={testing}>
+					{testSent ? 'Envoyée ✓' : testing ? 'Envoi…' : 'Envoyer un test'}
+				</button>
+				<button class="btn btn-ghost" onclick={handleDisablePush} disabled={pushBusy}>
+					{pushBusy ? 'Désactivation…' : 'Désactiver ici'}
+				</button>
+			</div>
+			<!-- On ne se notifie jamais soi-même : sans ce bouton, vérifier que
+			     tout marche demandait deux personnes et deux téléphones. -->
+			<p class="hint">Le test arrive sur cet appareil, dans quelques secondes.</p>
 		{:else}
 			<button class="btn btn-accent" onclick={handleEnablePush} disabled={pushBusy}>
 				{pushBusy ? 'Activation…' : 'Activer les notifications'}
