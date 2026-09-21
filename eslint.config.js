@@ -16,14 +16,6 @@ export default tseslint.config(
     },
   },
   {
-    // Le service worker ne tourne ni dans une page ni dans Node : son global
-    // est `self`, et rien ici ne le dit à ESLint, qui le croit inconnu.
-    files: ['apps/web/static/push-sw.js'],
-    languageOptions: {
-      globals: { self: 'readonly', URL: 'readonly', clients: 'readonly' },
-    },
-  },
-  {
     // Outils d'exploitation, lancés à la main dans le conteneur : CommonJS et
     // globals Node, que la configuration par défaut du dépôt ne suppose pas.
     files: ['infra/**/*.cjs'],

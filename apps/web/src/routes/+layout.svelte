@@ -19,9 +19,15 @@
 		// automatique : une ligne explicite vaut mieux qu'un mécanisme qu'on
 		// croit actif. La mise à jour automatique continue de venir du service
 		// worker lui-même, qui appelle `skipWaiting()` et `clientsClaim()`.
+		//
+		// `service-worker.js`, pas `sw.js` : c'est le nom que produit SvelteKit
+		// pour `src/service-worker.ts`, condition pour que ce fichier soit compilé
+		// et groupé avant que workbox n'y injecte le manifeste de cache. Voir
+		// `src/service-worker.ts` pour un second bug, plus grave, corrigé au même
+		// endroit — le gestionnaire `push` n'était jamais chargé.
 		if (!('serviceWorker' in navigator)) return;
 		try {
-			await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+			await navigator.serviceWorker.register('/service-worker.js', { scope: '/' });
 		} catch {
 			// Un enregistrement refusé (contexte non sécurisé, réglage du
 			// navigateur) ne doit rien casser : l'application marche sans.

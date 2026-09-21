@@ -13,25 +13,34 @@ export default defineConfig({
 			// SPA fallback: group and join routes are dynamic, data-driven pages
 			// with nothing to prerender — the client resolves them from Dexie
 			// and the API, not from a build-time static file.
-			adapter: adapter({ fallback: 'index.html' })
+			adapter: adapter({ fallback: 'index.html' }),
+			// SvelteKit détecte `src/service-worker.ts` et l'enregistrerait tout
+			// seul, en plus de l'enregistrement explicite déjà fait dans
+			// `+layout.svelte`. Celui-ci gère la détection de fonctionnalité et les
+			// échecs proprement ; l'automatique n'ajoute qu'un second enregistrement
+			// dont personne ne contrôle le moment.
+			serviceWorker: { register: false }
 		}),
 		SvelteKitPWA({
 			registerType: 'autoUpdate',
+			// `injectManifest` plutôt que la génération automatique : celle-ci
+			// produisait un module AMD dont la fabrique appelait `importScripts`
+			// de façon différée, ce qui est interdit dans un service worker et
+			// faisait silencieusement disparaître le gestionnaire `push`.
+			// Voir l'en-tête de `src/service-worker.ts`.
+			//
+			// `service-worker.ts` est le nom que SvelteKit reconnaît lui-même : il
+			// le compile et le regroupe avant que ce greffon n'y injecte le
+			// manifeste de cache. Un autre nom laisserait le fichier source tel
+			// quel, jamais compilé, et l'étape d'injection échouerait à le lire.
+			strategies: 'injectManifest',
 			// Every read is local (section 9.2): the app shell and every route
 			// must work fully offline, not just show a fallback page.
-			workbox: {
+			injectManifest: {
 				globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
-				navigateFallback: '/',
-				// Sans cette exclusion, le clic sur le lien de téléchargement est
-				// traité comme une navigation : le service worker rendrait la
-				// coquille HTML sous le nom `ardoise.apk`, et Android refuserait
-				// d'installer un fichier qui n'est pas une archive.
-				navigateFallbackDenylist: [/\.apk$/],
-				// Les gestionnaires `push` et `notificationclick`, que la génération
-				// automatique ne sait pas produire. Un fichier importé plutôt que la
-				// stratégie `injectManifest` : on garde le cache hors ligne engendré,
-				// qui fonctionne, et on n'ajoute que ce qui lui manque.
-				importScripts: ['/push-sw.js'],
+				// L'APK pèse plus que la limite par défaut et n'a rien à faire
+				// dans le cache hors ligne : il est déjà exclu des motifs.
+				maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
 			},
 			manifest: {
 				name: 'Ardoise',
