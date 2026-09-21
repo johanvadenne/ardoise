@@ -336,6 +336,35 @@ export function deletePushSubscription(
 }
 
 /**
+ * Second transport, pour l'application Android (Capacitor) — voir
+ * `$lib/push-fcm.js`. Une WebView n'expose pas l'API Push du navigateur, donc
+ * ce jeton remplace l'abonnement Web Push ci-dessus, uniquement dans l'APK.
+ */
+export function saveFcmToken(
+  groupId: string,
+  deviceToken: string,
+  token: string,
+): Promise<{ ok: true }> {
+  return request(`/v1/groups/${groupId}/fcm-token`, {
+    method: 'PUT',
+    headers: { Authorization: `Bearer ${deviceToken}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ token }),
+  });
+}
+
+export function deleteFcmToken(
+  groupId: string,
+  deviceToken: string,
+  token: string,
+): Promise<{ ok: true }> {
+  return request(`/v1/groups/${groupId}/fcm-token`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${deviceToken}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ token }),
+  });
+}
+
+/**
  * La clé de secours : un jeton personnel, valable des années, qui rouvre
  * l'accès au groupe depuis n'importe quel appareil. Réservée à son
  * propriétaire — elle ne fait entrer sous aucune autre identité.

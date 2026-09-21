@@ -3,25 +3,31 @@
 #
 #   ./android/construire-apk.sh
 #
-# L'APK est une TWA : une coquille Android qui ouvre https://notreardoise.fr
-# en plein écran. Voir android/README.md pour ce que cela implique — surtout
-# le fait qu'une mise à jour du site n'oblige à reconstruire aucun APK.
+# L'APK est une coquille Capacitor qui charge https://notreardoise.fr dans
+# une WebView native. Voir android/README.md pour ce que cela implique —
+# notamment le fait qu'une mise à jour du site s'affiche dans l'APK installé
+# sans reconstruction, et que les notifications poussées passent par Firebase
+# Cloud Messaging plutôt que par la délégation à Chrome (abandonnée).
 #
 # Rien n'est installé à l'échelle du système : le JDK et le SDK Android
 # vivent dans ~/.ardoise/android-toolchain/, et tout se supprime en effaçant
 # ce dossier.
 set -euo pipefail
 
-# Bubblewrap lance `gradlew.bat` sans préfixe `.\`, en comptant sur le fait
-# que cmd.exe cherche d'abord dans le dossier courant. Certains shells posent
+# Gradle lance `gradlew.bat` sans préfixe `.\`, en comptant sur le fait que
+# cmd.exe cherche d'abord dans le dossier courant. Certains shells posent
 # `NoDefaultCurrentDirectoryInExePath`, qui désactive précisément cela : le
 # build échoue alors sur un « gradlew.bat n'est pas reconnu » parfaitement
-# trompeur, alors que le fichier est là, juste à côté. À faire en tout premier,
-# car l'arrêt du démon Gradle plus bas passe par le même mécanisme.
+# trompeur, alors que le fichier est là, juste à côté.
 unset NoDefaultCurrentDirectoryInExePath
 
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
 TOOLCHAIN="${TOOLCHAIN:-$HOME/.ardoise/android-toolchain}"
-JDK_DIR="$(ls -d "${TOOLCHAIN}"/jdk-* 2>/dev/null | head -1 || true)"
+# JDK 21, pas 17 : Capacitor 8 (Android Gradle Plugin récent) l'exige. La
+# recherche cible spécifiquement `jdk-21*` plutôt que `jdk-*`, pour ne pas
+# hésiter si un JDK d'une autre version traîne dans le même dossier.
+JDK_DIR="$(ls -d "${TOOLCHAIN}"/jdk-21* 2>/dev/null | head -1 || true)"
 SDK_DIR="${TOOLCHAIN}/sdk"
 
 if [[ -z "${JDK_DIR}" || ! -d "${SDK_DIR}" ]]; then
@@ -29,41 +35,45 @@ if [[ -z "${JDK_DIR}" || ! -d "${SDK_DIR}" ]]; then
 Chaîne Android absente de ~/.ardoise/android-toolchain/.
 
 Elle pèse environ 1,5 Go et se retélécharge :
-  - JDK 17 (Temurin) : https://api.adoptium.net/v3/binary/latest/17/ga/windows/x64/jdk/hotspot/normal/eclipse
-  - outils Android   : https://dl.google.com/android/repository/commandlinetools-win-11076708_latest.zip
+  - JDK 21 (Temurin) : https://api.adoptium.net/v3/binary/latest/21/ga/windows/x64/jdk/hotspot/normal/eclipse
+  - outils Android    : https://dl.google.com/android/repository/commandlinetools-win-11076708_latest.zip
 puis, une fois les deux dézippés (le second dans sdk/cmdline-tools/latest/) :
   sdkmanager "platform-tools" "platforms;android-35" "build-tools;34.0.0"
 MANQUE
 	exit 1
 fi
 
-# Bubblewrap valide le SDK en vérifiant l'existence de `<sdk>/tools` ou
-# `<sdk>/bin`. Or les outils en ligne de commande s'installent aujourd'hui
-# dans `<sdk>/cmdline-tools/latest/`, et sans cette recopie il refuse un SDK
-# parfaitement valide avec « The provided androidSdk isn't correct ».
+# Bubblewrap validait le SDK par l'existence de `<sdk>/tools` ou `<sdk>/bin` ;
+# Gradle ne le demande pas, mais la disposition est conservée par cohérence
+# avec ce que sdkmanager installe.
 if [[ ! -d "${SDK_DIR}/bin" && -d "${SDK_DIR}/cmdline-tools/latest/bin" ]]; then
-	echo "Mise en place de la disposition de SDK attendue par bubblewrap…"
+	echo "Mise en place de la disposition de SDK attendue…"
 	cp -r "${SDK_DIR}/cmdline-tools/latest/bin" "${SDK_DIR}/bin"
 	cp -r "${SDK_DIR}/cmdline-tools/latest/lib" "${SDK_DIR}/lib"
 fi
 
-cd "$(dirname "${BASH_SOURCE[0]}")"
-
-KEYSTORE="${PWD}/ardoise.keystore"
-KEY_ALIAS="ardoise"
-# Le mot de passe de la clé de signature n'a rien à faire dans le dépôt. On le
-# lit dans un fichier hors dépôt, créé au premier build.
-PASS_FILE="${HOME}/.ardoise/android-keystore-password"
-
-# Les chemins partent chez Windows : bubblewrap appelle des .bat et Gradle
-# attend des chemins natifs, pas des /c/... de Git Bash.
+# Les chemins partent chez Windows : Gradle attend des chemins natifs, pas
+# des /c/... de Git Bash. Marche pour un dossier (le cas de JAVA_HOME et
+# ANDROID_HOME) ; pour un fichier, `cd` échoue et retombait silencieusement
+# sur le chemin Git Bash tel quel — `tr '/' '\\'` le rendait alors ressembler
+# à un chemin Windows sans jamais en être un (`/c/...` → `\c\...`, sans le
+# `:` après la lettre de lecteur), que Gradle résolvait comme relatif au lieu
+# d'absolu. `to_win_file` sépare le dossier (converti via `cd`) du nom de
+# fichier (jamais touché).
 to_win() { printf '%s' "$(cd "$1" && pwd -W 2>/dev/null || echo "$1")" | tr '/' '\\'; }
+to_win_file() { printf '%s\\%s' "$(to_win "$(dirname "$1")")" "$(basename "$1")"; }
 
 export JAVA_HOME="$(to_win "${JDK_DIR}")"
 export ANDROID_HOME="$(to_win "${SDK_DIR}")"
 export PATH="${JDK_DIR}/bin:${PATH}"
 
 # --- clé de signature ------------------------------------------------------
+
+KEYSTORE="${REPO_ROOT}/android/ardoise.keystore"
+KEY_ALIAS="ardoise"
+# Le mot de passe de la clé de signature n'a rien à faire dans le dépôt. On le
+# lit dans un fichier hors dépôt, créé au premier build.
+PASS_FILE="${HOME}/.ardoise/android-keystore-password"
 
 if [[ ! -f "${PASS_FILE}" ]]; then
 	mkdir -p "$(dirname "${PASS_FILE}")"
@@ -94,101 +104,43 @@ if [[ ! -f "${KEYSTORE}" ]]; then
 	echo
 fi
 
-# --- projet Android --------------------------------------------------------
+# --- site et projet Capacitor ----------------------------------------------
 
-# Le projet Android est **entièrement régénéré** à chaque construction, et
-# c'est voulu : il ne contient rien qu'on ait écrit à la main.
-#
+echo "Construction du site…"
+(cd "${REPO_ROOT}/apps/web" && npm run build)
+
+echo "Synchronisation du projet Android (Capacitor)…"
+(cd "${REPO_ROOT}/apps/web" && npx cap sync android)
+
 # Le démon Gradle survit à la fin du build et garde des fichiers ouverts sous
-# `app/build/`. Sans l'arrêter d'abord, la régénération échoue sur un
-# « EBUSY: resource busy or locked » — après avoir déjà supprimé la moitié du
-# projet, ce qui laisse un dossier inutilisable.
-if [[ -f twa/gradlew.bat ]]; then
-	(cd twa && cmd //c ".\\gradlew.bat --stop" >/dev/null 2>&1) || true
-fi
-rm -rf twa
-
-# Le manifeste TWA est engendré, pas commité : il contient le chemin absolu
-# de la clé de signature, qui n'a de sens que sur cette machine.
-#
-# `enableNotifications` doit rester à `true`. À `false`, bubblewrap n'ajoute ni
-# le service de délégation des notifications, ni la permission
-# `POST_NOTIFICATIONS` : le serveur envoie, Google accepte, et **rien ne
-# s'affiche** dans l'application. La panne est silencieuse de bout en bout,
-# sans une seule erreur nulle part — c'est exactement ce qui est arrivé.
-mkdir -p twa
-KEYSTORE_WIN="$(printf '%s' "${KEYSTORE}" | sed 's|^/\([a-zA-Z]\)/|\1:/|')"
-
-cat >twa/twa-manifest.json <<JSON
-{
-  "packageId": "fr.notreardoise.app",
-  "host": "notreardoise.fr",
-  "name": "Ardoise",
-  "launcherName": "Ardoise",
-  "display": "standalone",
-  "orientation": "default",
-  "themeColor": "#fafafa",
-  "themeColorDark": "#0f1011",
-  "navigationColor": "#fafafa",
-  "navigationColorDark": "#0f1011",
-  "navigationDividerColor": "#fafafa",
-  "navigationDividerColorDark": "#0f1011",
-  "backgroundColor": "#fafafa",
-  "enableNotifications": true,
-  "startUrl": "/",
-  "iconUrl": "https://notreardoise.fr/icon-512.png",
-  "maskableIconUrl": "https://notreardoise.fr/icon-maskable-512.png",
-  "splashScreenFadeOutDuration": 300,
-  "signingKey": { "path": "${KEYSTORE_WIN}", "alias": "${KEY_ALIAS}" },
-  "appVersion": "1.0.1",
-  "appVersionCode": 2,
-  "shortcuts": [],
-  "generatorApp": "bubblewrap-cli",
-  "webManifestUrl": "https://notreardoise.fr/manifest.webmanifest",
-  "fallbackType": "customtabs",
-  "features": {},
-  "alphaDependencies": { "enabled": false },
-  "enableSiteSettingsShortcut": true,
-  "isChromeOSOnly": false,
-  "isMetaQuest": false,
-  "fullScopeUrl": "https://notreardoise.fr/",
-  "minSdkVersion": 21
-}
-JSON
-
-cd twa
-
-# --- construction ----------------------------------------------------------
-
-echo "Génération du projet Android…"
-# `update` reconstruit le projet Gradle à partir du manifeste TWA. C'est ce
-# qui permet de ne rien commiter du projet Android : il se régénère.
-npx --yes @bubblewrap/cli@latest update --skipVersionUpgrade
-
-# Pas de démon Gradle. Il survit au build, garde des fichiers ouverts sous
-# `app/build/`, et fait échouer la régénération suivante sur un « EBUSY »
-# parfaitement opaque. Le gain de temps d'un démon ne vaut pas un build qui
-# casse une fois sur deux.
-echo 'org.gradle.daemon=false' >>gradle.properties
+# app/build/. Sans l'arrêter d'abord, un second build lancé peu après échoue
+# sur un « EBUSY: resource busy or locked » parfaitement opaque. Le projet
+# désactive aussi le démon en continu dans gradle.properties ; ceci couvre un
+# démon resté vivant d'un build interrompu avant ce réglage.
+(cd "${REPO_ROOT}/apps/web/android" && cmd //c ".\\gradlew.bat --stop" >/dev/null 2>&1) || true
 
 echo "Construction de l'APK…"
-# `--skipPwaValidation` : la validation interroge un service externe, ce qui
-# rendrait le build dépendant de la disponibilité d'un tiers. Le manifeste et
-# le service worker sont déjà vérifiés au build du site.
-BUBBLEWRAP_KEYSTORE_PASSWORD="${KEY_PASS}" \
-BUBBLEWRAP_KEY_PASSWORD="${KEY_PASS}" \
-	npx --yes @bubblewrap/cli@latest build \
-	--skipPwaValidation \
-	--skipVersionUpgrade
+export ARDOISE_KEYSTORE_PATH="$(to_win_file "${KEYSTORE}")"
+export ARDOISE_KEYSTORE_PASSWORD="${KEY_PASS}"
+(cd "${REPO_ROOT}/apps/web/android" && cmd //c ".\\gradlew.bat assembleRelease --console=plain")
 
-cd ..
-cp -f twa/app-release-signed.apk ./ardoise.apk 2>/dev/null || true
+OUT_DIR="${REPO_ROOT}/apps/web/android/app/build/outputs/apk/release"
+# Signé si ARDOISE_KEYSTORE_PATH a été lu (voir app/build.gradle), sinon
+# Android Gradle Plugin produit la variante non signée à la place.
+APK_SRC="${OUT_DIR}/app-release.apk"
+if [[ ! -f "${APK_SRC}" ]]; then
+	APK_SRC="${OUT_DIR}/app-release-unsigned.apk"
+fi
+
+if [[ ! -f "${APK_SRC}" ]]; then
+	echo "Aucun APK produit — voir les erreurs ci-dessus." >&2
+	exit 1
+fi
+
+cp -f "${APK_SRC}" "${REPO_ROOT}/android/ardoise.apk"
 
 echo
-echo "=== Empreinte à publier dans assetlinks.json ==="
-# C'est cette empreinte qui fait disparaître la barre d'adresse : le domaine
-# déclare qu'il reconnaît l'application signée par cette clé. Si elle ne
-# correspond pas, l'application s'ouvre avec la barre de Chrome en haut.
+echo "=== Empreinte de la clé de signature ==="
 keytool -list -v \
 	-keystore "${KEYSTORE}" \
 	-alias "${KEY_ALIAS}" \
@@ -196,4 +148,8 @@ keytool -list -v \
 	| grep -E 'SHA ?256' | head -1
 
 echo
-ls -lh ./*.apk 2>/dev/null || echo "Aucun APK produit — voir les erreurs ci-dessus."
+ls -lh "${REPO_ROOT}/android/ardoise.apk"
+echo
+echo "Pour le distribuer par le site :"
+echo "  cp android/ardoise.apk apps/web/static/ardoise.apk"
+echo "et reporter la version dans apps/web/src/lib/apk.ts (voir ce fichier)."

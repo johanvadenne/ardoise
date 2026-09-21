@@ -20,6 +20,7 @@
     "@sentry/node": "^10.74.0",
     "@zero/core": "*",
     "drizzle-orm": "^0.45.2",
+    "firebase-admin": "^14.4.0",
     "hono": "^4.6.13",
     "pg": "^8.13.1",
     "stripe": "^22.6.2",

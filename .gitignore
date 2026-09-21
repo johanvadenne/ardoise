@@ -13,6 +13,16 @@ coverage/
 # Clé de signature Android et sorties de build : la clé ne doit jamais
 # sortir du poste, et les APK se reconstruisent.
 android/*.keystore
-android/twa/
 android/*.apk
 android/*.aab
+
+# Projet natif Capacitor (apps/web/android) : le projet lui-même est commité
+# — il contient de vraies personnalisations écrites à la main — mais pas ce
+# qui s'y régénère à chaque build.
+apps/web/android/**/build/
+apps/web/android/.gradle/
+apps/web/android/local.properties
+apps/web/android/app/src/main/assets/public/
+apps/web/android/app/src/main/assets/capacitor.config.json
+# Config Firebase, propre à chaque environnement : voir android/README.md.
+apps/web/android/app/google-services.json

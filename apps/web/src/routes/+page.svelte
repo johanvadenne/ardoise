@@ -52,10 +52,24 @@
 <main class="page">
 	<header class="brand">
 		<span class="mark" aria-hidden="true">0</span>
-		<div>
+		<div class="brand-text">
 			<h1>Ardoise</h1>
 			<p class="slogan">Chaque mois, on repart à zéro.</p>
 		</div>
+		<!-- Rejoindre un groupe en scannant l'invitation de quelqu'un d'autre,
+		     symétrique du QR généré dans `/members` pour en inviter un. -->
+		<a class="btn-icon scan" href="/scan" aria-label="Scanner une invitation">
+			<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+				<path
+					fill="none"
+					stroke="currentColor"
+					stroke-width="1.75"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					d="M4 8V5a1 1 0 0 1 1-1h3M20 8V5a1 1 0 0 0-1-1h-3M4 16v3a1 1 0 0 0 1 1h3M20 16v3a1 1 0 0 1-1 1h-3M4 12h16"
+				/>
+			</svg>
+		</a>
 	</header>
 
 	{#if ready}
@@ -140,6 +154,15 @@
 		align-items: center;
 		gap: 0.75rem;
 		margin-bottom: 0.5rem;
+	}
+
+	.brand-text {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.scan {
+		flex: none;
 	}
 
 	.mark {

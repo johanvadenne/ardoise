@@ -719,6 +719,12 @@
 		margin: 0 0 0.5rem;
 	}
 
+	/* Sans cette marge, le champ de rôle touchait directement le QR code
+	   juste en dessous : les deux se lisaient comme un seul bloc. */
+	.invite-role {
+		margin-bottom: 1.25rem;
+	}
+
 	.link {
 		background: var(--surface-3);
 		border-radius: var(--r);

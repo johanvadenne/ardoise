@@ -5,7 +5,16 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    ignores: ['**/dist/**', '**/build/**', '**/.svelte-kit/**', '**/.astro/**', '**/node_modules/**'],
+    ignores: [
+      '**/dist/**',
+      '**/build/**',
+      '**/.svelte-kit/**',
+      '**/.astro/**',
+      '**/node_modules/**',
+      // Le site compilé, recopié tel quel par Capacitor à chaque
+      // `cap sync android` — du code engendré, pas des sources.
+      'apps/web/android/app/src/main/assets/public/**',
+    ],
   },
   {
     rules: {

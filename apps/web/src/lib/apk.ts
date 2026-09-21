@@ -9,5 +9,5 @@
  * automatiquement les deux : construire un APK sans reporter la version ici
  * afficherait un numéro faux sur la page de téléchargement.
  */
-export const APK_VERSION = '1.0.1';
+export const APK_VERSION = '2.2.0';
 export const APK_URL = '/ardoise.apk';

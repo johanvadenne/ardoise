@@ -1,0 +1,83 @@
+apply plugin: 'com.android.application'
+
+android {
+    namespace = "fr.notreardoise.app"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "fr.notreardoise.app"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        // Même identifiant de paquet que l'ancienne TWA : sur un appareil qui
+        // l'avait déjà installée, ceci s'installe comme une mise à jour,
+        // pourvu que la signature vienne du même android/ardoise.keystore.
+        // versionCode doit augmenter à chaque APK diffusé (3 reprend la
+        // numérotation là où la TWA s'était arrêtée à 2), sinon Android
+        // refuse l'installation par-dessus la version en place.
+        versionCode 6
+        versionName "2.2.0"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    // Lit la clé de signature depuis des variables d'environnement plutôt que
+    // depuis ce fichier commité : voir android/construire-apk.sh, qui les
+    // pose avant d'appeler Gradle. Sans elles (un `git clone` tout frais, ou
+    // un simple `assembleDebug` pour tester), la release construit quand
+    // même — juste non signée, comme un `assembleDebug` classique.
+    def ardoiseKeystorePath = System.getenv("ARDOISE_KEYSTORE_PATH")
+    if (ardoiseKeystorePath) {
+        signingConfigs {
+            release {
+                storeFile file(ardoiseKeystorePath)
+                storePassword System.getenv("ARDOISE_KEYSTORE_PASSWORD")
+                keyAlias "ardoise"
+                keyPassword System.getenv("ARDOISE_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            if (ardoiseKeystorePath) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    // Pour que la WebView suive le thème sombre du système : voir MainActivity.
+    // Déjà présent en transitif via capacitor-android, mais en `implementation`
+    // côté module — invisible ici sans le redéclarer.
+    implementation "androidx.webkit:webkit:$androidxWebkitVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}

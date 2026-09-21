@@ -11,7 +11,9 @@ import { parseEncryptionKey } from './crypto/secret-box.js';
 import { createEcbRateProvider } from './rate-provider.ecb.js';
 import { PostgresDeviceRevocationStore } from './device-revocation-store.postgres.js';
 import { PostgresPushSubscriptionStore } from './push-subscription-store.postgres.js';
-import { createWebPushSender, noopPushSender } from './push-sender.js';
+import { PostgresFcmTokenStore } from './fcm-token-store.postgres.js';
+import { createWebPushSender, noopPushSender, type PushSender } from './push-sender.js';
+import { combinePushSenders, createFcmSender, parseServiceAccountJson } from './fcm-sender.js';
 import type { PaymentProvider } from './payment-provider.js';
 import { StripePaymentProvider } from './payment-provider.stripe.js';
 import { initSentry } from './sentry.js';
@@ -71,8 +73,32 @@ const vapidPublicKey = process.env['VAPID_PUBLIC_KEY'] ?? '';
 const vapidPrivateKey = process.env['VAPID_PRIVATE_KEY'] ?? '';
 const vapidSubject = process.env['VAPID_SUBJECT'] ?? 'mailto:contact@vad-n.fr';
 
+// Second transport, pour l'application Android (Capacitor) : voir
+// `fcm-sender.ts`. Sans compte de service, ce canal reste silencieux — le
+// Web Push ci-dessus continue de fonctionner pour le site. Le fichier
+// `google-services.json` téléchargé depuis la console Firebase contient déjà
+// tout, y compris pour le client ; le compte de service est un fichier
+// distinct, généré dans Paramètres du projet → Comptes de service → Générer
+// une nouvelle clé privée, collé tel quel dans cette variable.
+const fcmServiceAccountJson = process.env['FCM_SERVICE_ACCOUNT_JSON'];
+
 const db = createDatabase(databaseUrl);
 const pushSubscriptionStore = new PostgresPushSubscriptionStore(db);
+const fcmTokenStore = new PostgresFcmTokenStore(db);
+
+const webPushSender: PushSender =
+  vapidPublicKey && vapidPrivateKey
+    ? createWebPushSender(
+        pushSubscriptionStore,
+        { publicKey: vapidPublicKey, privateKey: vapidPrivateKey, subject: vapidSubject },
+        publicAppUrl,
+      )
+    : noopPushSender;
+
+const fcmSender: PushSender = fcmServiceAccountJson
+  ? createFcmSender(fcmTokenStore, parseServiceAccountJson(fcmServiceAccountJson), publicAppUrl)
+  : noopPushSender;
+
 const app = createApp({
   eventStore: new PostgresEventStore(db),
   inviteStore: new PostgresInviteStore(db),
@@ -91,14 +117,8 @@ const app = createApp({
   rateProvider: createEcbRateProvider(),
   deviceRevocationStore: new PostgresDeviceRevocationStore(db),
   pushSubscriptionStore,
-  pushSender:
-    vapidPublicKey && vapidPrivateKey
-      ? createWebPushSender(
-          pushSubscriptionStore,
-          { publicKey: vapidPublicKey, privateKey: vapidPrivateKey, subject: vapidSubject },
-          publicAppUrl,
-        )
-      : noopPushSender,
+  fcmTokenStore,
+  pushSender: combinePushSenders([webPushSender, fcmSender]),
   vapidPublicKey,
 });
 

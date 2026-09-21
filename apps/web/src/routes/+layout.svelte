@@ -1,13 +1,28 @@
 <script lang="ts">
 	import '../app.css';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import favicon from '$lib/assets/favicon.svg';
 	import { onMount } from 'svelte';
 	import { initSentry } from '$lib/sentry.js';
+	import { onFcmNotificationReceivedInForeground, onFcmNotificationTapped } from '$lib/push-fcm.js';
+	import { onDeepLinkOpened } from '$lib/deep-links.js';
 
 	initSentry();
 
 	onMount(async () => {
+		// Équivalent, côté application Android, du `notificationclick` de
+		// `service-worker.ts` — une seule fois pour toute la session, ici et pas
+		// dans la mise en page d'un groupe : une notification peut concerner
+		// n'importe lequel, et cette mise en page racine ne se démonte jamais.
+		onFcmNotificationTapped((url) => void goto(url));
+		// Sans quoi une notification reçue pendant que l'application est déjà
+		// ouverte ne s'affiche jamais — comportement par défaut d'Android, pas
+		// une panne. Voir `push-fcm.ts`.
+		onFcmNotificationReceivedInForeground();
+		// Rejoindre un groupe en touchant un lien d'invitation ou en scannant
+		// son QR code, application déjà ouverte ou non. Voir `deep-links.ts`.
+		onDeepLinkOpened((path) => void goto(path));
 		// Le service worker était **engendré mais jamais enregistré** : le greffon
 		// PWA produisait `sw.js` et `registerSW.js`, et rien dans la page ne les
 		// appelait. Conséquences invisibles mais réelles : aucun cache hors ligne,

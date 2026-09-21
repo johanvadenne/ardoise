@@ -5,16 +5,19 @@
 	import type { NotificationLevel, SerializedProjections } from '@zero/core';
 	import { PUBLIC_API_BASE_URL } from '$env/static/public';
 	import {
+		deleteFcmToken,
 		deletePushSubscription,
 		fetchMemberEmail,
 		fetchVapidPublicKey,
 		linkMemberEmail,
+		saveFcmToken,
 		savePushSubscription,
 		sendTestPush,
 		unlinkMemberEmail,
 	} from '$lib/api-client.js';
 	import InfoHint from '$lib/components/InfoHint.svelte';
 	import { currentPushState, disablePush, enablePush, type PushState } from '$lib/push.js';
+	import { currentFcmState, disableFcmPush, enableFcmPush, isFcmAvailable } from '$lib/push-fcm.js';
 	import {
 		collectPushDiagnostics,
 		showLocalNotification,
@@ -50,6 +53,10 @@
 	let error = $state<string | null>(null);
 	let saved = $state(false);
 
+	// Dans l'APK (Capacitor), c'est toujours vrai, et le Web Push (jamais
+	// disponible dans une WebView) toujours faux : les deux chemins ne se
+	// chevauchent jamais sur le même appareil.
+	const usingFcm = isFcmAvailable();
 	let pushState = $state<PushState>('unsupported');
 	let pushBusy = $state(false);
 	/** Vide tant qu'on n'a pas interrogé le serveur, ou s'il n'en a pas. */
@@ -126,14 +133,18 @@
 			loading = false;
 		}
 
-		pushState = await currentPushState();
-		diagnostics = await collectPushDiagnostics();
-		try {
-			vapidKey = (await fetchVapidPublicKey()).publicKey;
-		} catch {
-			// Serveur injoignable : on ne propose pas une activation qui échouerait.
-			vapidKey = '';
+		if (usingFcm) {
+			pushState = await currentFcmState();
+		} else {
+			pushState = await currentPushState();
+			try {
+				vapidKey = (await fetchVapidPublicKey()).publicKey;
+			} catch {
+				// Serveur injoignable : on ne propose pas une activation qui échouerait.
+				vapidKey = '';
+			}
 		}
+		diagnostics = await collectPushDiagnostics();
 	});
 
 	async function handleLink(event: SubmitEvent) {
@@ -170,18 +181,28 @@
 	}
 
 	async function handleEnablePush() {
-		if (!session || !vapidKey) return;
+		if (!session) return;
+		if (!usingFcm && !vapidKey) return;
 		pushBusy = true;
 		error = null;
 		try {
-			const subscription = await enablePush(vapidKey);
-			if (!subscription) {
-				// Refus de l'autorisation : ce n'est pas une erreur, c'est une
-				// réponse. On relit l'état plutôt que d'afficher un message rouge.
-				pushState = await currentPushState();
-				return;
+			if (usingFcm) {
+				const token = await enableFcmPush();
+				if (!token) {
+					pushState = await currentFcmState();
+					return;
+				}
+				await saveFcmToken(groupId, session.deviceToken, token);
+			} else {
+				const subscription = await enablePush(vapidKey);
+				if (!subscription) {
+					// Refus de l'autorisation : ce n'est pas une erreur, c'est une
+					// réponse. On relit l'état plutôt que d'afficher un message rouge.
+					pushState = await currentPushState();
+					return;
+				}
+				await savePushSubscription(groupId, session.deviceToken, subscription);
 			}
-			await savePushSubscription(groupId, session.deviceToken, subscription);
 			pushState = 'enabled';
 		} catch (err) {
 			error = err instanceof Error ? err.message : 'Impossible d’activer les notifications.';
@@ -195,12 +216,18 @@
 		pushBusy = true;
 		error = null;
 		try {
-			const endpoint = await disablePush();
-			// L'ordre compte : on se désabonne d'abord côté navigateur. Si le
+			// L'ordre compte : on se désabonne d'abord côté appareil. Si le
 			// serveur est injoignable, l'appareil ne reçoit déjà plus rien, et la
 			// ligne morte sera nettoyée au premier envoi qui échoue.
-			if (endpoint) await deletePushSubscription(groupId, session.deviceToken, endpoint);
-			pushState = await currentPushState();
+			if (usingFcm) {
+				const token = await disableFcmPush();
+				if (token) await deleteFcmToken(groupId, session.deviceToken, token);
+				pushState = await currentFcmState();
+			} else {
+				const endpoint = await disablePush();
+				if (endpoint) await deletePushSubscription(groupId, session.deviceToken, endpoint);
+				pushState = await currentPushState();
+			}
 		} catch (err) {
 			error = err instanceof Error ? err.message : 'Impossible de désactiver les notifications.';
 		} finally {
@@ -248,7 +275,7 @@
 				Les notifications sont bloquées pour ce site. Le navigateur ne redemandera pas : il faut les
 				réautoriser dans ses réglages.
 			</p>
-		{:else if !vapidKey}
+		{:else if !usingFcm && !vapidKey}
 			<p class="muted">Pas encore disponibles sur ce serveur.</p>
 		{:else if pushState === 'enabled'}
 			<div class="actions">

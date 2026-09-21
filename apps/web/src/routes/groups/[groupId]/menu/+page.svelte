@@ -80,11 +80,6 @@
 		},
 		{
 			title: 'Argent hors dépenses',
-			// Quatre registres proches : sans repère, choisir le bon suppose de
-			// lire les quatre indices avant de cliquer. Une ligne d'aiguillage
-			// répond à la question avant qu'elle ne se pose.
-			intro:
-				'Un dépannage personnel → Prêts. Une caution → Dépôts. Une collecte avant un achat commun → Appels de fonds. Un service rendu sans argent → Contributions.',
 			entries: [
 				{
 					href: `${base}/fund-calls`,
@@ -173,9 +168,6 @@
 
 	{#each sections as section (section.title)}
 		<div class="section-head"><h2>{section.title}</h2></div>
-		{#if section.intro}
-			<p class="section-intro">{section.intro}</p>
-		{/if}
 		<ul class="entries">
 			{#each section.entries as entry (entry.href)}
 				<li>
@@ -212,14 +204,6 @@
 	h1 {
 		font-size: 1.5rem;
 		margin: 0 0 1.25rem;
-	}
-
-	.section-intro {
-		margin: 0 0 0.6rem;
-		padding-inline: 0.15rem;
-		color: var(--muted);
-		font-size: 0.82rem;
-		line-height: 1.5;
 	}
 
 	.entries {

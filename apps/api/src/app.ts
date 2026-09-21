@@ -38,6 +38,8 @@ import { captureError } from './sentry.js';
 import { InMemoryDeviceRevocationStore } from './device-revocation-store.memory.js';
 import { InMemoryPushSubscriptionStore } from './push-subscription-store.memory.js';
 import type { PushSubscriptionStore } from './push-subscription-store.js';
+import { InMemoryFcmTokenStore } from './fcm-token-store.memory.js';
+import type { FcmTokenStore } from './fcm-token-store.js';
 import { planPushMessages } from './push-notifications.js';
 import { noopPushSender, type PushSender } from './push-sender.js';
 import type { DeviceRevocationStore } from './device-revocation-store.js';
@@ -81,9 +83,16 @@ export interface AppDeps {
   /** Les abonnements aux notifications du téléphone. Hors journal : donnée personnelle. */
   readonly pushSubscriptionStore?: PushSubscriptionStore;
   /**
+   * Les jetons Firebase Cloud Messaging de l'application Android (Capacitor).
+   * Second transport, distinct des abonnements Web Push ci-dessus : voir
+   * `fcm-token-store.ts`.
+   */
+  readonly fcmTokenStore?: FcmTokenStore;
+  /**
    * L'envoi des notifications. Par défaut, celui qui ne fait rien : sans clés
-   * VAPID configurées, l'application tourne exactement comme avant, et
-   * personne ne reçoit rien — plutôt qu'une erreur à chaque dépense.
+   * VAPID ni compte de service Firebase configurés, l'application tourne
+   * exactement comme avant, et personne ne reçoit rien — plutôt qu'une erreur
+   * à chaque dépense.
    */
   readonly pushSender?: PushSender;
   /** La clé publique VAPID, servie au client. Vide : aucune notification possible. */
@@ -139,6 +148,10 @@ const pushSubscriptionSchema = z.object({
   endpoint: z.string().url().max(1000),
   keys: z.object({ p256dh: z.string().min(1).max(200), auth: z.string().min(1).max(200) }),
 });
+// Le jeton FCM de l'application Android. Comme pour l'abonnement Web Push
+// ci-dessus, le membre vient du jeton d'appareil, jamais du corps de la
+// requête.
+const fcmTokenSchema = z.object({ token: z.string().min(1).max(4096) });
 
 // Volontairement permissif : un appareil qui plante n'est pas en état de
 // respecter un format strict, et l'objectif est de voir l'erreur, pas de la
@@ -187,6 +200,7 @@ export function createApp({
   rateProvider = null,
   deviceRevocationStore = new InMemoryDeviceRevocationStore(),
   pushSubscriptionStore = new InMemoryPushSubscriptionStore(),
+  fcmTokenStore = new InMemoryFcmTokenStore(),
   pushSender = noopPushSender,
   vapidPublicKey = '',
 }: AppDeps) {
@@ -570,6 +584,39 @@ export function createApp({
       return c.json({ error: 'invalid_body', message: 'Abonnement invalide.' }, 400);
     }
     await pushSubscriptionStore.remove(parsed.data.endpoint);
+    return c.json({ ok: true });
+  });
+
+  // --- Notifications du téléphone (Firebase Cloud Messaging) -----------
+
+  // Second transport, pour l'application Android (Capacitor) : une WebView
+  // n'expose pas l'API Push du navigateur, contrairement à Chrome. Voir
+  // `fcm-sender.ts`.
+  app.put('/v1/groups/:id/fcm-token', async (c) => {
+    const groupId = c.req.param('id');
+    const body: unknown = await c.req.json().catch(() => null);
+    const parsed = fcmTokenSchema.safeParse(body);
+    if (!parsed.success) {
+      return c.json({ error: 'invalid_body', message: 'Jeton invalide.' }, 400);
+    }
+
+    await fcmTokenStore.upsert({
+      groupId,
+      memberId: c.get('device').memberId,
+      token: parsed.data.token,
+      createdAt: new Date().toISOString(),
+    });
+
+    return c.json({ ok: true });
+  });
+
+  app.delete('/v1/groups/:id/fcm-token', async (c) => {
+    const body: unknown = await c.req.json().catch(() => null);
+    const parsed = fcmTokenSchema.safeParse(body);
+    if (!parsed.success) {
+      return c.json({ error: 'invalid_body', message: 'Jeton invalide.' }, 400);
+    }
+    await fcmTokenStore.remove(parsed.data.token);
     return c.json({ ok: true });
   });
 
@@ -964,6 +1011,7 @@ export function createApp({
     // Les abonnements aux notifications aussi : une URL d'endpoint identifie
     // un appareil, et l'effacement d'un groupe doit être complet.
     await pushSubscriptionStore.removeForGroup(groupId);
+    await fcmTokenStore.removeForGroup(groupId);
     await eventStore.deleteGroup(groupId);
 
     return c.body(null, 204);

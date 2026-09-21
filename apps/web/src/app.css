@@ -64,7 +64,11 @@
 
 	--font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
-	color-scheme: light;
+	/* `light dark` et non `light` seul : ça dit au moteur de rendu que les deux
+	   sont gérés, condition pour que les contrôles natifs (date, select…)
+	   suivent le thème sombre au lieu de rester clairs dedans un formulaire
+	   sombre. */
+	color-scheme: light dark;
 }
 
 /**

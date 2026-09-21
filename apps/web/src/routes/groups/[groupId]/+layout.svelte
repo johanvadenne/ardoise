@@ -1,10 +1,11 @@
 <script lang="ts">
-	import { afterNavigate } from '$app/navigation';
+	import { afterNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { markUnlocked, needsUnlock, verifyLockCode } from '$lib/group-lock.js';
 	import { resolveGroupKind } from '$lib/group-kinds.js';
-	import { fetchVapidPublicKey, savePushSubscription } from '$lib/api-client.js';
+	import { fetchVapidPublicKey, savePushSubscription, saveFcmToken } from '$lib/api-client.js';
 	import { autoEnablePush } from '$lib/push.js';
+	import { enableFcmPush, isFcmAvailable, onFcmNotificationTapped } from '$lib/push-fcm.js';
 	import { loadProjections } from '$lib/replay.js';
 	import { searchPanel } from '$lib/search-panel.svelte.js';
 	import { getSession } from '$lib/session.js';
@@ -53,6 +54,21 @@
 	async function enablePushForGroup(id: string) {
 		const session = getSession(id);
 		if (!session) return;
+
+		// Dans l'APK, `isFcmAvailable()` est vrai et le Web Push (jamais
+		// disponible dans une WebView) ne l'est pas : les deux chemins ne se
+		// chevauchent donc jamais sur le même appareil.
+		if (isFcmAvailable()) {
+			try {
+				const token = await enableFcmPush();
+				if (token) await saveFcmToken(id, session.deviceToken, token);
+			} catch {
+				// Refus, ou Firebase injoignable : sans conséquence, l'écran de
+				// réglage permet de réessayer.
+			}
+			return;
+		}
+
 		try {
 			const { publicKey } = await fetchVapidPublicKey();
 			const subscription = await autoEnablePush(publicKey);

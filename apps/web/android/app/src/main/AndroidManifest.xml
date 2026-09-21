@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/AppTheme">
+
+        <activity
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
+            android:name=".MainActivity"
+            android:label="@string/title_activity_main"
+            android:theme="@style/AppTheme.NoActionBarLaunch"
+            android:launchMode="singleTask"
+            android:exported="true">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!--
+              Liens d'invitation (`https://notreardoise.fr/join/...`) ouverts
+              directement dans l'application plutôt que dans le navigateur —
+              c'est ce qui permet de rejoindre un groupe en scannant un QR
+              code ou en touchant un lien reçu, sans passer par Chrome.
+
+              `autoVerify="true"` déclenche la vérification Android des
+              Digital Asset Links au premier lancement après installation :
+              Android va chercher `apps/web/static/.well-known/assetlinks.json`
+              sur le domaine et compare l'empreinte de la clé de signature.
+              Si elle ne correspond pas (nouvelle clé, fichier absent), ce
+              filtre est simplement ignoré et le lien s'ouvre dans le
+              navigateur comme avant — jamais d'erreur, juste le
+              comportement précédent.
+            -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="notreardoise.fr" />
+            </intent-filter>
+
+        </activity>
+
+        <!--
+          Sans icône dédiée, Android prend l'icône de l'application — qui
+          n'est pas pensée pour ça (pastilles blanches ou carrées selon les
+          fabricants) — et affiche un carré blanc plutôt qu'un dessin lisible.
+          `ic_stat_notify` est fournie dans res/drawable, en blanc sur fond
+          transparent, comme Android l'exige pour une icône de notification.
+        -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_notify" />
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths"></meta-data>
+        </provider>
+    </application>
+
+    <!-- Permissions -->
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!--
+      Android 13 (API 33) exige cette permission pour qu'une notification
+      s'affiche du tout — au-dessous, elle n'existe pas et son absence ne
+      change rien. Sans elle ici, `PushNotifications.requestPermissions()`
+      côté JS n'aurait jamais rien à accorder.
+    -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!--
+      Pour scanner le QR code d'une invitation (`/scan`, `getUserMedia` côté
+      web). Sans cette déclaration, la demande de permission native que
+      `BridgeWebChromeClient` fait remonter pour la WebView échouerait
+      silencieusement : Android refuse toute permission runtime absente du
+      manifeste, même si la personne l'accorderait volontiers.
+    -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- `required="false"` : un appareil sans caméra reste capable d'installer
+         et d'utiliser l'application, seul le scan de QR code lui manquerait. -->
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+</manifest>

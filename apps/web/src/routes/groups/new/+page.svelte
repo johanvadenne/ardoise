@@ -83,9 +83,6 @@
 	</a>
 
 	<h1>Créer un groupe</h1>
-	<p class="lede">
-		Quelques secondes suffisent. Vous pourrez inviter les autres plus tard avec un lien ou un QR code.
-	</p>
 
 	{#if error}
 		<p class="alert alert-error" role="alert">{error}</p>
@@ -136,10 +133,6 @@
 				{/each}
 			</ul>
 			<button type="button" class="link-action" onclick={addMemberField}>+ Ajouter un membre</button>
-			<span class="field-note">
-				Ils n'ont besoin ni de compte, ni d'application : vous pouvez saisir des dépenses à leur nom
-				dès maintenant, et leur envoyer un lien plus tard, ou jamais.
-			</span>
 		</fieldset>
 
 		<label class="field">
@@ -150,18 +143,12 @@
 				<option value="USD">Dollar américain ($)</option>
 				<option value="GBP">Livre sterling (£)</option>
 			</select>
-			<span class="field-note">Elle vaut pour toutes les dépenses du groupe et ne change plus ensuite.</span>
 		</label>
 
 		<button class="btn btn-accent btn-block" type="submit" disabled={!canSubmit}>
 			{submitting ? 'Création…' : 'Créer le groupe'}
 		</button>
 	</form>
-
-	<p class="hint">
-		Aucun compte, aucun mot de passe, aucune adresse email. Le groupe vit sur cet appareil et se
-		synchronise avec ceux que vous invitez.
-	</p>
 </main>
 
 <style>
@@ -236,12 +223,6 @@
 
 	.optional {
 		font-weight: 400;
-		color: var(--muted);
-	}
-
-	.field-note {
-		font-weight: 400;
-		font-size: 0.8rem;
 		color: var(--muted);
 	}
 </style>

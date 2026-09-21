@@ -241,3 +241,22 @@ export const pushSubscriptions = pgTable(
   // ne le signalait.
   (table) => [primaryKey({ columns: [table.endpoint, table.groupId] })],
 );
+
+/**
+ * Les jetons Firebase Cloud Messaging de l'application Android (Capacitor) —
+ * voir `fcm-token-store.ts`. Distincte de `pushSubscriptions` : un jeton FCM
+ * n'a ni endpoint ni clés de chiffrement, seulement une chaîne opaque fournie
+ * par Google.
+ */
+export const fcmTokens = pgTable(
+  'fcm_tokens',
+  {
+    token: text('token').notNull(),
+    groupId: uuid('group_id').notNull(),
+    memberId: uuid('member_id').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  // Même raisonnement que `pushSubscriptions` : un appareil garde le même
+  // jeton pour tous ses groupes, donc la clé porte sur (jeton, groupe).
+  (table) => [primaryKey({ columns: [table.token, table.groupId] })],
+);
