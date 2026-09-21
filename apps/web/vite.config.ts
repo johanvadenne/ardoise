@@ -34,13 +34,28 @@ export default defineConfig({
 			// manifeste de cache. Un autre nom laisserait le fichier source tel
 			// quel, jamais compilé, et l'étape d'injection échouerait à le lire.
 			strategies: 'injectManifest',
-			// Every read is local (section 9.2): the app shell and every route
-			// must work fully offline, not just show a fallback page.
+			// Precache seulement la coquille — pas les 110+ fragments de code par
+			// route. L'installation d'un service worker est tout ou rien : que
+			// **un seul** des fichiers demandés échoue, sur un réseau mobile
+			// capricieux, et l'installation entière échoue, pour toujours, sans
+			// aucun message nulle part. C'est exactement ce qui est arrivé — un
+			// appareil Android restait « enregistré, inactif » alors que les 120
+			// fichiers demandés répondaient très bien depuis un poste fixe.
+			//
+			// Le reste (`_app/immutable/**`) est mis en cache à l'usage plutôt qu'à
+			// l'installation, dans `service-worker.ts` — chaque fragment de route
+			// entre en cache la première fois qu'on visite cette route, comme
+			// n'importe quel site. La contrepartie assumée : une route qu'on n'a
+			// jamais ouverte ne s'ouvre pas hors ligne avant sa toute première
+			// visite en ligne. C'est un compromis honnête face à une installation
+			// qui, elle, ne marchait plus du tout.
 			injectManifest: {
-				globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
-				// L'APK pèse plus que la limite par défaut et n'a rien à faire
-				// dans le cache hors ligne : il est déjà exclu des motifs.
-				maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+				// Préfixés par `client/`, chemin réel dans `.svelte-kit/output` : sans
+				// au moins un motif qui commence ainsi, le greffon rajoute
+				// silencieusement son propre motif large
+				// (`client/**/*.{js,css,ico,png,svg,webp,webmanifest}`), qui annule
+				// exactement ce resserrement — piège vécu en le découvrant vide.
+				globPatterns: ['client/index.html', 'client/manifest.webmanifest', 'client/*.{png,ico,svg}'],
 			},
 			manifest: {
 				name: 'Ardoise',

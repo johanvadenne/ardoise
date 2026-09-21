@@ -1,7 +1,9 @@
 /// <reference lib="webworker" />
 import { clientsClaim } from 'workbox-core';
-import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching';
+import { ExpirationPlugin } from 'workbox-expiration';
+import { cleanupOutdatedCaches, precacheAndRoute } from 'workbox-precaching';
 import { NavigationRoute, registerRoute } from 'workbox-routing';
+import { CacheFirst, NetworkFirst } from 'workbox-strategies';
 
 /**
  * Le service worker, écrit à la main plutôt qu'engendré.
@@ -20,6 +22,28 @@ import { NavigationRoute, registerRoute } from 'workbox-routing';
  *
  * Tout vit maintenant dans un seul fichier, évalué d'un bloc au chargement.
  * Plus d'import différé, donc plus rien à rater.
+ *
+ * Deuxième défaut trouvé ensuite : la coquille précachait tout — chaque
+ * fragment de code de chaque route, plus de 110 fichiers. Une installation de
+ * service worker est tout ou rien : qu'un seul de ces fichiers échoue, sur un
+ * réseau mobile capricieux, et l'installation entière échoue, silencieusement,
+ * pour toujours — un appareil Android restait « enregistré, inactif » alors
+ * que tous les fichiers répondaient très bien depuis un poste fixe. Seule la
+ * coquille (voir `vite.config.ts`) est précachée désormais ; le reste entre en
+ * cache à l'usage, ci-dessous.
+ *
+ * Troisième défaut, le vrai responsable final : `createHandlerBoundToURL('/')`
+ * exige une entrée **exacte** dans le manifeste précaché — et `index.html`
+ * n'y a jamais figuré, dans aucune version de ce fichier. `adapter-static`
+ * l'écrit après coup, une fois le manifeste de précache déjà calculé : il
+ * n'existe simplement pas encore au moment où ce greffon regarde le dossier de
+ * sortie. L'appel levait donc une exception dès l'évaluation du script — et
+ * comme JavaScript arrête tout à la première exception non rattrapée, **rien
+ * de ce qui suit ce point dans le fichier ne s'exécutait**, `push` et
+ * `notificationclick` compris. Corrigé en abandonnant le précache pour la
+ * coquille : `NetworkFirst` la sert depuis le réseau quand il y en a, et
+ * depuis sa propre copie mise en cache sinon — sans dépendre d'aucune entrée
+ * de manifeste qui n'existe pas.
  */
 declare const self: ServiceWorkerGlobalScope & {
 	__WB_MANIFEST: Array<{ url: string; revision: string | null }>;
@@ -32,10 +56,29 @@ cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST);
 
 // Toute route inconnue rend la coquille : l'application résout ses écrans
-// côté client. L'APK est exclu, sinon le téléchargement rendrait du HTML sous
-// le nom du fichier et Android refuserait de l'installer.
+// côté client. Réseau d'abord — c'est la copie la plus fraîche — puis la
+// dernière copie mise en cache si le réseau manque. L'APK est exclu, sinon le
+// téléchargement rendrait du HTML sous le nom du fichier et Android
+// refuserait de l'installer.
 registerRoute(
-	new NavigationRoute(createHandlerBoundToURL('/'), { denylist: [/\.apk$/] }),
+	new NavigationRoute(new NetworkFirst({ cacheName: 'ardoise-shell' }), {
+		denylist: [/\.apk$/],
+	}),
+);
+
+// Les fragments de code par route, mis en cache à l'usage plutôt qu'à
+// l'installation. `CacheFirst` sans revalidation est sûr ici : chaque nom de
+// fichier contient l'empreinte de son contenu (Vite), donc une URL déjà en
+// cache ne change jamais — une nouvelle version porte forcément une nouvelle
+// URL. Ce qui n'a jamais été visité en ligne ne s'ouvre pas hors ligne avant
+// sa première visite ; c'est le compromis retenu face à une installation qui,
+// elle, ne marchait plus du tout.
+registerRoute(
+	({ url }) => url.pathname.startsWith('/_app/immutable/'),
+	new CacheFirst({
+		cacheName: 'ardoise-app-chunks',
+		plugins: [new ExpirationPlugin({ maxEntries: 300 })],
+	}),
 );
 
 interface PushPayload {
