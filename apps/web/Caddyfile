@@ -1,6 +1,16 @@
 :80 {
 	root * /srv/web
 
+	# Sans ça, déboguer un appareil précis revient à deviner : aucun accès
+	# console sur le téléphone de quelqu'un d'autre, donc la seule fenêtre sur
+	# ce qu'il a réellement demandé — et quand — est ce journal. Un format
+	# compact plutôt que JSON complet : ce qu'on lit ici, c'est un humain, pas
+	# un outil d'analyse.
+	log {
+		output stdout
+		format console
+	}
+
 	# L'APK est une archive déjà compressée : la regzipper ne gagne rien et
 	# coûte du temps sur chaque téléchargement. Tout le reste est encodé.
 	@compressible not path *.apk
