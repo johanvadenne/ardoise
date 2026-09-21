@@ -15,6 +15,11 @@
 	} from '$lib/api-client.js';
 	import InfoHint from '$lib/components/InfoHint.svelte';
 	import { currentPushState, disablePush, enablePush, type PushState } from '$lib/push.js';
+	import {
+		collectPushDiagnostics,
+		showLocalNotification,
+		type PushDiagnostics,
+	} from '$lib/push-diagnostics.js';
 	import { setNotificationLevel } from '$lib/commands/members.js';
 	import { loadProjections, replayGroup } from '$lib/replay.js';
 	import { getSession, type GroupSession } from '$lib/session.js';
@@ -51,6 +56,21 @@
 	let vapidKey = $state('');
 	let testing = $state(false);
 	let testSent = $state(false);
+	let diagnostics = $state<PushDiagnostics | null>(null);
+	let localBusy = $state(false);
+
+	async function handleLocalNotification() {
+		localBusy = true;
+		error = null;
+		try {
+			await showLocalNotification();
+		} catch (err) {
+			error = err instanceof Error ? err.message : 'Affichage impossible.';
+		} finally {
+			localBusy = false;
+			diagnostics = await collectPushDiagnostics();
+		}
+	}
 
 	async function handleTestPush() {
 		if (!session) return;
@@ -107,6 +127,7 @@
 		}
 
 		pushState = await currentPushState();
+		diagnostics = await collectPushDiagnostics();
 		try {
 			vapidKey = (await fetchVapidPublicKey()).publicKey;
 		} catch {
@@ -312,9 +333,59 @@
 			Sans adresse enregistrée, ce réglage ne change rien : rien ne part nulle part.
 		</p>
 	{/if}
+
+	<!-- Un état, pas une opinion. « Ça ne marche pas » ne dit pas lequel des
+	     quatre maillons casse ; ce bloc les montre tous. -->
+	<div class="section-head"><h2>Diagnostic</h2></div>
+	<section class="card block">
+		{#if diagnostics}
+			<dl class="diag">
+				<dt>Autorisation</dt>
+				<dd>{diagnostics.permission}</dd>
+				<dt>Service worker</dt>
+				<dd>
+					{diagnostics.serviceWorkerRegistered ? 'enregistré' : 'absent'}{diagnostics.serviceWorkerActive
+						? ', actif'
+						: ', inactif'}
+				</dd>
+				<dt>Abonnement</dt>
+				<dd>{diagnostics.hasSubscription ? diagnostics.endpointPrefix : 'aucun'}</dd>
+				<dt>Mode</dt>
+				<dd>{diagnostics.standalone ? 'application installée' : 'onglet du navigateur'}</dd>
+			</dl>
+
+			<button class="btn btn-secondary" onclick={handleLocalNotification} disabled={localBusy}>
+				{localBusy ? 'Affichage…' : 'Afficher une notification locale'}
+			</button>
+			<p class="hint">
+				Celle-ci ne passe ni par le serveur ni par Google. Si elle n'apparaît pas, c'est le système
+				qui la retient, et aucune correction ailleurs n'y changera rien.
+			</p>
+		{:else}
+			<p class="muted">Lecture de l'état…</p>
+		{/if}
+	</section>
 </main>
 
 <style>
+	.diag {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: 0.3rem 0.75rem;
+		margin: 0 0 1rem;
+		font-size: 0.85rem;
+	}
+
+	.diag dt {
+		color: var(--muted);
+	}
+
+	.diag dd {
+		margin: 0;
+		font-weight: 600;
+		word-break: break-all;
+	}
+
 	.block {
 		padding: 1.1rem;
 	}
