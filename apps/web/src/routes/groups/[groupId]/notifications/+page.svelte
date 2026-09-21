@@ -352,6 +352,13 @@
 				<dd>{diagnostics.hasSubscription ? diagnostics.endpointPrefix : 'aucun'}</dd>
 				<dt>Mode</dt>
 				<dd>{diagnostics.standalone ? 'application installée' : 'onglet du navigateur'}</dd>
+				<dt>Version active</dt>
+				<!-- Le fichier réellement en train de contrôler la page. Après une
+				     mise à jour du service worker, c'est la seule ligne qui dit si
+				     l'appareil tourne encore sur l'ancienne version ou déjà sur la
+				     nouvelle : les trois lignes du dessus restent identiques dans
+				     les deux cas. -->
+				<dd>{diagnostics.scriptUrl || 'inconnue'}</dd>
 			</dl>
 
 			<button class="btn btn-secondary" onclick={handleLocalNotification} disabled={localBusy}>

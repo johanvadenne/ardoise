@@ -11,6 +11,17 @@
 	@apk path *.apk
 	header @apk Content-Type application/vnd.android.package-archive
 
+	# Un appareil qui a installé Ardoise avant le renommage du service worker
+	# (`sw.js` → `service-worker.js`) tourne encore avec l'ancien code en
+	# mémoire, servi par l'ancien worker. Cet ancien code appelle
+	# `register('/sw.js')` : sans cette redirection, cet appel tombait sur la
+	# coquille HTML de secours, échouait silencieusement, et l'appareil restait
+	# **coincé pour toujours** sur le worker cassé — aucune mise à jour
+	# ultérieure ne pouvait plus l'atteindre. Avec elle, l'ancien appel reçoit
+	# le nouveau script, et l'appareil se corrige de lui-même à la prochaine
+	# ouverture, sans aucun geste à faire.
+	rewrite /sw.js /service-worker.js
+
 	# SvelteKit static-adapter SPA (fallback: 'index.html', ssr=false): every
 	# route not matching a real file resolves client-side, so the server
 	# just needs to hand back the app shell.
