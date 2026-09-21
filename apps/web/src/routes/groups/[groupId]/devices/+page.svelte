@@ -231,10 +231,11 @@
 		</p>
 	</InfoHint>
 	{#if !session?.deviceId}
-		<p class="hint">
-			Cet appareil s'est connecté avant que l'application ne retienne les identifiants d'appareil : il
-			n'est donc pas reconnu dans la liste ci-dessus. Faites attention à ne pas le révoquer.
-		</p>
+		<InfoHint summary="Cet appareil n'est pas reconnu dans la liste ci-dessus : attention à ne pas le révoquer." label="Pourquoi">
+			<p>
+				Il s'est connecté avant que l'application ne retienne les identifiants d'appareil.
+			</p>
+		</InfoHint>
 	{/if}
 </main>
 

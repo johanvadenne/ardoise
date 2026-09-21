@@ -93,6 +93,7 @@ export async function createDemoGroupIfNeeded(): Promise<string | null> {
 			memberName: 'Alice',
 			deviceToken: result.deviceToken,
 			deviceId: result.deviceId,
+			isDemo: true,
 		});
 
 		const api = createHttpSyncApi(PUBLIC_API_BASE_URL, () => result.deviceToken);

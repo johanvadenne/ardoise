@@ -76,7 +76,10 @@
 								</span>
 							{/if}
 							<span class="text">
-								<span class="name">{session.groupName}</span>
+								<span class="name">
+									<span class="name-label">{session.groupName}</span>
+									{#if session.isDemo}<span class="badge">Exemple</span>{/if}
+								</span>
 								<span class="member">en tant que {session.memberName}</span>
 							</span>
 							<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
@@ -201,7 +204,14 @@
 	}
 
 	.groups .name {
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+		min-width: 0;
 		font-weight: 600;
+	}
+
+	.groups .name-label {
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;

@@ -3,12 +3,16 @@
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import type { SerializedProjections } from '@zero/core';
+	import { PUBLIC_API_BASE_URL } from '$env/static/public';
 	import { createRecoveryKey, deleteGroup } from '$lib/api-client.js';
 	import InfoHint from '$lib/components/InfoHint.svelte';
 	import { clearLocalGroupData } from '$lib/db.js';
 	import { downloadTextFile, projectionsToExportJson } from '$lib/export.js';
+	import { GROUP_KINDS } from '$lib/group-kinds.js';
+	import { setGroupKind } from '$lib/commands/groups.js';
 	import { loadProjections } from '$lib/replay.js';
 	import { forgetSession, getSession, type GroupSession } from '$lib/session.js';
+	import { createHttpSyncApi, syncGroup } from '$lib/sync.js';
 
 	const groupId = page.params.groupId as string;
 
@@ -48,6 +52,8 @@
 	}
 
 	const groupName = $derived(projections?.groups[0]?.name ?? '');
+	const groupKind = $derived(projections?.groups[0]?.kind ?? '');
+	let savingKind = $state(false);
 	// Une suppression irréversible pour tous les membres du groupe ne doit pas
 	// pouvoir être déclenchée par un double-tap malheureux : recopier le nom
 	// est le seul geste de l'application qui demande une intention explicite.
@@ -63,6 +69,29 @@
 		}
 		projections = await loadProjections(groupId);
 	});
+
+	function syncInBackground() {
+		if (!session) return;
+		const api = createHttpSyncApi(PUBLIC_API_BASE_URL, () => session!.deviceToken);
+		syncGroup(groupId, api).catch(() => {
+			// Hors ligne : le réglage est déjà visible en local.
+		});
+	}
+
+	async function handleKindChange(event: Event) {
+		const kind = (event.currentTarget as HTMLSelectElement).value;
+		savingKind = true;
+		error = null;
+		try {
+			await setGroupKind(groupId, kind);
+			projections = await loadProjections(groupId);
+			syncInBackground();
+		} catch (err) {
+			error = err instanceof Error ? err.message : 'Impossible d’enregistrer ce réglage.';
+		} finally {
+			savingKind = false;
+		}
+	}
 
 	function handleExportJson() {
 		if (!projections) return;
@@ -98,6 +127,20 @@
 	{#if error}
 		<p class="alert alert-error" role="alert">{error}</p>
 	{/if}
+
+	<div class="section-head"><h2>Type de groupe</h2></div>
+	<section class="card block">
+		<p>Une étiquette pour vous y retrouver entre plusieurs groupes.</p>
+		<label class="field kind-field">
+			<span class="sr-only">Type de groupe</span>
+			<select value={groupKind} onchange={handleKindChange} disabled={savingKind}>
+				<option value="">Sans type</option>
+				{#each GROUP_KINDS as option (option.id)}
+					<option value={option.id}>{option.emoji} {option.label}</option>
+				{/each}
+			</select>
+		</label>
+	</section>
 
 	<div class="section-head"><h2>Vos données</h2></div>
 	<section class="card block">

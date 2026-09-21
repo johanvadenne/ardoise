@@ -357,10 +357,12 @@
 			<button class="btn btn-secondary" onclick={handleLocalNotification} disabled={localBusy}>
 				{localBusy ? 'Affichage…' : 'Afficher une notification locale'}
 			</button>
-			<p class="hint">
-				Celle-ci ne passe ni par le serveur ni par Google. Si elle n'apparaît pas, c'est le système
-				qui la retient, et aucune correction ailleurs n'y changera rien.
-			</p>
+			<InfoHint label="À quoi sert ce test">
+				<p>
+					Celle-ci ne passe ni par le serveur ni par Google. Si elle n'apparaît pas, c'est le
+					système qui la retient, et aucune correction ailleurs n'y changera rien.
+				</p>
+			</InfoHint>
 		{:else}
 			<p class="muted">Lecture de l'état…</p>
 		{/if}

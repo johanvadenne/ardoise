@@ -366,11 +366,13 @@
 			{/each}
 		</ul>
 
-		<p class="hint">
-			Un appel complet ne crée pas la dépense tout seul : c'est quand l'argent sort réellement qu'on
-			l'enregistre. Tant que la dépense n'existe pas, l'argent collecté reste visible dans les soldes
- celui qui le détient le doit toujours.
-		</p>
+		<InfoHint label="Et une fois l'appel complet ?">
+			<p>
+				Un appel complet ne crée pas la dépense tout seul : c'est quand l'argent sort réellement
+				qu'on l'enregistre. Tant que la dépense n'existe pas, l'argent collecté reste visible dans
+				les soldes : celui qui le détient le doit toujours.
+			</p>
+		</InfoHint>
 	{/if}
 </main>
 

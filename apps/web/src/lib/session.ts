@@ -18,6 +18,13 @@ export interface GroupSession {
    * immédiatement la personne qui vient de cliquer.
    */
   readonly deviceId?: string;
+  /**
+   * Marque le groupe de démonstration créé au premier lancement (voir
+   * `demo-group.ts`). Optionnel comme `deviceId` : sert uniquement à
+   * l'afficher différemment dans la liste des groupes, jamais à changer son
+   * fonctionnement — c'est un vrai groupe par ailleurs.
+   */
+  readonly isDemo?: boolean;
 }
 
 const STORAGE_KEY = 'zero:sessions';

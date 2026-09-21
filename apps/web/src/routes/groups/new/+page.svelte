@@ -2,14 +2,12 @@
 	import { goto } from '$app/navigation';
 	import { PUBLIC_API_BASE_URL } from '$env/static/public';
 	import { createGroup } from '$lib/api-client.js';
-	import { GROUP_KINDS } from '$lib/group-kinds.js';
 	import { saveSession } from '$lib/session.js';
 	import { createHttpSyncApi, syncGroup } from '$lib/sync.js';
 
 	let name = $state('');
 	let currency = $state('EUR');
 	let founderName = $state('');
-	let kind = $state('coloc');
 	let submitting = $state(false);
 	let error = $state<string | null>(null);
 
@@ -40,7 +38,7 @@
 		error = null;
 
 		try {
-			const result = await createGroup({ name, currency, founderName, kind, memberNames: filledMembers });
+			const result = await createGroup({ name, currency, founderName, memberNames: filledMembers });
 
 			saveSession({
 				groupId: result.groupId,
@@ -111,29 +109,6 @@
 			Votre prénom
 			<input type="text" bind:value={founderName} placeholder="Alice" autocomplete="given-name" required />
 		</label>
-
-		<fieldset class="kinds">
-			<legend>Type de groupe</legend>
-			<div class="kind-grid" role="radiogroup" aria-label="Type de groupe">
-				{#each GROUP_KINDS as option (option.id)}
-					<label class="kind" class:active={kind === option.id}>
-						<input
-							type="radio"
-							name="kind"
-							class="sr-only"
-							checked={kind === option.id}
-							onchange={() => (kind = option.id)}
-						/>
-						<span class="kind-emoji" aria-hidden="true">{option.emoji}</span>
-						<span class="kind-label">{option.label}</span>
-					</label>
-				{/each}
-			</div>
-			<span class="field-note">
-				Une étiquette pour vous y retrouver entre plusieurs groupes. Elle ne change rien au
-				fonctionnement : toutes les fonctions restent disponibles quel que soit le type.
-			</span>
-		</fieldset>
 
 		<fieldset class="kinds">
 			<legend>Les autres membres <span class="optional"> facultatif</span></legend>
@@ -220,46 +195,6 @@
 	.kinds legend {
 		padding-inline: 0.35rem;
 		font-size: 0.85rem;
-		font-weight: 600;
-		color: var(--ink-2);
-	}
-
-	.kind-grid {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
-		gap: 0.4rem;
-	}
-
-	.kind {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 0.2rem;
-		padding: 0.55rem 0.35rem;
-		border: 1px solid var(--line);
-		border-radius: var(--r);
-		background: var(--surface);
-		cursor: pointer;
-		text-align: center;
-	}
-
-	.kind.active {
-		border-color: var(--accent);
-		box-shadow: var(--shadow-1);
-	}
-
-	.kind:has(input:focus-visible) {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
-	}
-
-	.kind-emoji {
-		font-size: 1.35rem;
-		line-height: 1;
-	}
-
-	.kind-label {
-		font-size: 0.78rem;
 		font-weight: 600;
 		color: var(--ink-2);
 	}

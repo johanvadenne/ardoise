@@ -237,15 +237,19 @@
 					</li>
 				{/each}
 			</ul>
-			<p class="hint">
-				L'historique sert au calcul : une dépense de mars se répartit avec la part de mars, même si
-				vous l'avez changée depuis.
-			</p>
+			<InfoHint label="Comment l'historique est utilisé">
+				<p>
+					L'historique sert au calcul : une dépense de mars se répartit avec la part de mars, même
+					si vous l'avez changée depuis.
+				</p>
+			</InfoHint>
 		{:else}
-			<p class="hint">
-				Sans réglage, vous portez une part comme tout le monde, et les répartitions « au prorata »
-				se comportent exactement comme des parts égales.
-			</p>
+			<InfoHint summary="Aucun réglage pour l'instant." label="Ce que ça change">
+				<p>
+					Sans réglage, vous portez une part comme tout le monde, et les répartitions « au prorata »
+					se comportent exactement comme des parts égales.
+				</p>
+			</InfoHint>
 		{/if}
 	{/if}
 </main>
