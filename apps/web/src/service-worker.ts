@@ -49,6 +49,40 @@ declare const self: ServiceWorkerGlobalScope & {
 	__WB_MANIFEST: Array<{ url: string; revision: string | null }>;
 };
 
+/**
+ * Le troisième défaut ci-dessus s'est caché deux jours parce qu'une exception
+ * ici n'apparaît **nulle part accessible à distance** : pas dans les journaux
+ * serveur, pas dans un inspecteur qu'on n'a pas sous la main. Ces deux lignes
+ * doivent rester les toutes premières instructions du fichier, avant tout
+ * appel risqué : un appareil qui plante l'envoie alors lui-même au serveur,
+ * sans USB, sans ordinateur, sans qu'on ait besoin de le demander.
+ */
+function reportError(context: string, error: unknown): void {
+	try {
+		const message = error instanceof Error ? error.message : String(error);
+		fetch('/v1/client-error', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			// La page qui a ouvert ce worker peut disparaître avant que la requête
+			// ne parte, surtout si c'est le crash lui-même qui la ferme : sans
+			// `keepalive`, le navigateur annulerait une requête encore en vol.
+			keepalive: true,
+			body: JSON.stringify({
+				message,
+				stack: error instanceof Error ? error.stack : undefined,
+				context,
+				url: self.location.href,
+				userAgent: navigator.userAgent,
+			}),
+		}).catch(() => {});
+	} catch {
+		// Le gestionnaire d'erreurs ne doit jamais devenir lui-même une source
+		// d'erreur non rattrapée.
+	}
+}
+self.addEventListener('error', (event) => reportError('error', event.error ?? event.message));
+self.addEventListener('unhandledrejection', (event) => reportError('unhandledrejection', event.reason));
+
 self.skipWaiting();
 clientsClaim();
 

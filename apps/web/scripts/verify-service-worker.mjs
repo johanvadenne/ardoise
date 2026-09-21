@@ -71,7 +71,7 @@ try {
 	process.exit(1);
 }
 
-const required = ['push', 'notificationclick'];
+const required = ['push', 'notificationclick', 'error', 'unhandledrejection'];
 const missing = required.filter((type) => !listeners[type]);
 if (missing.length > 0) {
 	console.error(`[verify-service-worker] gestionnaire(s) manquant(s) : ${missing.join(', ')}`);

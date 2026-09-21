@@ -140,6 +140,17 @@ const pushSubscriptionSchema = z.object({
   keys: z.object({ p256dh: z.string().min(1).max(200), auth: z.string().min(1).max(200) }),
 });
 
+// Volontairement permissif : un appareil qui plante n'est pas en état de
+// respecter un format strict, et l'objectif est de voir l'erreur, pas de la
+// rejeter pour une virgule de trop.
+const clientErrorSchema = z.object({
+  message: z.string().max(2000),
+  stack: z.string().max(4000).optional(),
+  context: z.string().max(200).optional(),
+  url: z.string().max(500).optional(),
+  userAgent: z.string().max(300).optional(),
+});
+
 /**
  * Le jeton d'un lien de consultation. 256 bits d'aléa : il ouvre les données
  * d'un groupe en lecture, il ne doit donc pas pouvoir se deviner, et il n'a
@@ -484,6 +495,26 @@ export function createApp({
   // plutôt que figée à la compilation, pour qu'une rotation de clés ne
   // demande pas de reconstruire l'application web.
   app.get('/v1/push/vapid-public-key', (c) => c.json({ publicKey: vapidPublicKey }));
+
+  /**
+   * Ce que le service worker d'un appareil rapporte de lui-même quand il
+   * plante — sans USB, sans ordinateur, sans rien demander à personne.
+   *
+   * Une exception au niveau supérieur d'un service worker n'apparaît nulle
+   * part d'accessible à distance : pas dans les journaux serveur, pas dans un
+   * inspecteur qu'on n'a pas sous la main. Cette route existe précisément
+   * parce qu'un tel silence a coûté deux jours de recherche sur un vrai bug.
+   * Publique et sans authentification à dessein : un worker qui plante peut
+   * n'avoir jamais eu de session valide à joindre.
+   */
+  app.post('/v1/client-error', async (c) => {
+    const body: unknown = await c.req.json().catch(() => null);
+    const parsed = clientErrorSchema.safeParse(body);
+    if (!parsed.success) return c.json({ ok: false }, 400);
+    console.error('[client-error]', JSON.stringify(parsed.data));
+    captureError(new Error(`client: ${parsed.data.message}`));
+    return c.json({ ok: true }, 202);
+  });
 
   app.put('/v1/groups/:id/push-subscription', async (c) => {
     const groupId = c.req.param('id');

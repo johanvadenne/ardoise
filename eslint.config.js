@@ -28,4 +28,19 @@ export default tseslint.config(
       '@typescript-eslint/no-require-imports': 'off',
     },
   },
+  {
+    // Scripts qui tournent sous Node, pas dans le navigateur ni dans un
+    // service worker : `console`, `process`, et les globals que Node 18+
+    // expose sans import (`fetch`, `Request`, `Response`, `URL`).
+    files: ['apps/web/scripts/**/*.mjs'],
+    languageOptions: {
+      globals: {
+        console: 'readonly',
+        process: 'readonly',
+        URL: 'readonly',
+        Request: 'readonly',
+        Response: 'readonly',
+      },
+    },
+  },
 );
